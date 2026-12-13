@@ -92,3 +92,7 @@ html.reduced-fx #bg{display:none!important}
 /* readable settings + help text */
 #settings small{color:#d4d8ec;font-size:12px;line-height:1.35}
 #settings kbd{color:#b8bcd4}
+
+/* stage-1 tutorial: SKIP TIPS chip parked over the canvas's top-right corner (sized/placed from the canvas rect in main.js) */
+#tut-skip{position:fixed;z-index:55;box-sizing:border-box;padding:0;background:#222a44;color:#f0c840;border:1px solid #f0c840;border-radius:4px;font:bold 8px monospace;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#tut-skip[hidden]{display:none}

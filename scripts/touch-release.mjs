@@ -6,7 +6,8 @@ import { chromium } from 'playwright';
 const URL = process.env.URL || 'http://localhost:8137/';
 const browser = await chromium.launch(); let fail = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
 const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
-const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+const p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('inu-rescue.settings', '{"joystick":false}')); // joystick is the default now; this script covers the arrow-button pad
+const cdp = await ctx.newCDPSession(p); const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.goto(URL + '?stage=1'); await p.waitForTimeout(600);
 const c = async k => { const b = await p.locator(`[data-k="${k}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q.x, y: q.y, id: q.id ?? i })) });

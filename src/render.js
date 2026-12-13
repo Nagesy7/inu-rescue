@@ -132,6 +132,18 @@ function drawHazard(c, b) {
     R(c, x - 5, y - 3, 10, 8, '#b0b8c8'); R(c, x - 5, y - 1, 10, 3, '#e05a3a'); R(c, x - 2, y - 1, 2, 2, '#fff');
   }
 }
+// Stage-1 tutorial tip (see tutorial.js): a pixel banner under the HUD (moves to the bottom when the hero is near the top) plus a bobbing arrow.
+export function drawTutorial(c, g, tp, t) {
+  const y = tp.low ? 199 : 24, w = 196;
+  R(c, 3, y - 1, w + 2, 21, '#f0c840'); R(c, 4, y, w, 19, '#10142af0');
+  text(c, tp.title, 8, y + 1, '#f0c840', 'left', 7); text(c, tp.n + '/' + tp.of, w - 2, y + 2, '#8a90b8', 'right', 6);
+  text(c, tp.hint, 8, y + 10, '#fff', 'left', 7);
+  const a = tp.target; if (!a) return; const bob = Math.round(Math.sin(t * 7) * 2), d = a.dir, vx = d === 'right' ? bob : 0, vy = d === 'up' ? -bob : d === 'down' ? bob : 0;
+  for (const [o, col] of [[1, '#000'], [0, '#f0c840']]) for (let j = 0; j < 4; j++) { // 4-row pixel arrowhead, 7 wide at the base
+    const len = d === 'up' ? 2 * j + 1 : 7 - 2 * j, off = (len >> 1) + o;
+    if (d === 'right') R(c, a.x + vx + j * 2 - o, a.y + vy - off, 2 + o * 2, len + o * 2, col);
+    else R(c, a.x + vx - off, a.y + vy + j * 2 - o, len + o * 2, 2 + o * 2, col); }
+}
 export function drawGame(c, g, opts = {}) {
   const t = g.t, th = THEMES[g.stage % 4];
   // death shake: short screen jolt so a hit reads clearly on a small phone screen
@@ -194,6 +206,7 @@ export function drawGame(c, g, opts = {}) {
   text(c, `PUPS ${g.pups.filter(q => q.freed).length}/${g.pups.length}`, 48, 15, '#f8a0c0', 'left', 6);
   if (g.mode === 'intro') { text(c, `STAGE ${g.loop * 4 + g.stage + 1}`, W / 2, 100, '#fff', 'center', 12); text(c, g.S.final ? 'OPEN ALL 3 KENNELS!' : 'FREE THE PUP, THEN REACH THE VAN!', W / 2, 116, '#f0c840', 'center', 7); }
   if (g.mode === 'clear') { text(c, 'STAGE CLEAR!', W / 2, 100, '#7ae07a', 'center', 14); text(c, `PUPS SAVED: ${g.saved || 1}`, W / 2, 118, '#ff8aa0', 'center', 8); }
+  if (opts.tut) drawTutorial(c, g, opts.tut, t);
   if (opts.paused) { const pm = opts.pad; R(c, 0, 0, W, H, '#0008'); R(c, 32, 80, W - 64, 64, '#000d');
     text(c, opts.paused === 'pad' ? (pm ? 'CONTROLLER BACK' : 'CONTROLLER OFF') : 'PAUSED', W / 2, 86, opts.paused === 'pad' ? '#f0c840' : '#fff', 'center', opts.paused === 'pad' ? 12 : 16);
     if (opts.paused === 'pad') text(c, pm ? 'PRESS ANY BUTTON TO RESUME' : opts.touch ? 'RECONNECT, TAP OR PRESS ANY KEY' : 'RECONNECT, CLICK OR PRESS ANY KEY', W / 2, 110, '#ddd', 'center', 7);

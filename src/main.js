@@ -8,6 +8,7 @@ import { buildFeed, fetchBoard } from './feed.js';
 import * as KB from './kibble.js';
 import { loadSettings, saveSettings, stickToKeys, knobOffset, loadFx, saveFx, lowEndDevice, effectiveReduced } from './settings.js';
 import { loadLB, saveLB, addEntry, makeEntry, qualifiesLB, describe, formatTime } from './leaderboard.js';
+import { loadTutorial, saveTutorial, tutorialWanted, createTutor, updateTutor, tutPrompt } from './tutorial.js';
 import { FROM, NUDGE_TEXT, NUDGE_VISIT, NUDGE_DISMISS, SHOP_RESULTS_URL, trackPaidLink, shouldNudge, markNudged } from './shop.js';
 
 const cv = document.getElementById('screen'), c = cv.getContext('2d');
@@ -238,7 +239,8 @@ kbar.addEventListener('click', () => setTimeout(() => document.activeElement?.bl
 KB.initKibble({ onChange: () => kbarUi() }); kbarUi();
 async function postRun(prog) { const r = await KB.postRun(prog); app.posted = r.skipped ? null : r.ok ? `POSTED ${KB.runScore(prog)} TO PRIZE BOARD` : 'SCORE NOT POSTED: ' + String(r.reason || r.error || '').slice(0, 28).toUpperCase(); }
 function newGame() { const seed = (Date.now() & 0xffff) || 7; app.g = createGame({ seed, stage: startStage }); app.scene = 'game'; app.paused = false;
-  app.event = eventFor(Date.now()); app.runEvent = app.event; app.cond = runConditions(seed, app.runEvent, OVER); app.runPups = [0, 0, 0, 0]; app.lastSaved = 0; app.bonesGained = 0; }
+  app.event = eventFor(Date.now()); app.runEvent = app.event; app.cond = runConditions(seed, app.runEvent, OVER); app.runPups = [0, 0, 0, 0]; app.lastSaved = 0; app.bonesGained = 0;
+  app.tut = tutorialWanted({ storage: localStorage, lb, search: location.search, startStage }) ? createTutor() : null; }
 // Bones for the run: pups saved per stage x today's event bonus. Separate from the prize score (runScore) and the engine score.
 function grantBones() { const r = awardBones(localStorage, app.runPups || [0, 0, 0, 0], app.runEvent || app.event, sydneyDate()); app.bonesGained = r.gained; app.bones = r.state.bones; if (r.gained) KB.K.walletUi?.save?.(); }
 // clear all held gameplay input (keyboard, touch pad, stick, controller) so nothing carries into the initials prompt
@@ -271,6 +273,22 @@ function nudgeFrame() {
 }
 app.nudge = () => !nudgeEl.hidden;
 
+// ---- stage-1 tutorial tips (tutorial.js): observe-only overlay + a SKIP TIPS chip (DOM, parked over the canvas's top-right corner).
+// Tips never pause or change the game; finishing stage 1 or tapping SKIP TIPS stores {done:true} under 'inu-rescue.tutorial'.
+const ctlStyle = () => pads.count ? 'pad' : root.classList.contains('notouch') ? 'kb' : root.classList.contains('joy') ? 'joy' : 'dpad';
+const tutSkip = document.createElement('button'); tutSkip.id = 'tut-skip'; tutSkip.type = 'button'; tutSkip.hidden = true; tutSkip.textContent = 'SKIP TIPS'; document.body.appendChild(tutSkip);
+for (const t of ['pointerdown', 'touchstart']) tutSkip.addEventListener(t, e => e.stopPropagation(), { passive: true });
+function tutDone() { if (app.tut) app.tut.on = false; saveTutorial(localStorage, { done: true }); KB.K.walletUi?.save?.(); tutSkip.hidden = true; }
+tutSkip.addEventListener('click', e => { e.preventDefault(); tutDone(); });
+function tutFrame() {
+  const t = app.tut; app.tutTip = null;
+  if (!t || app.scene !== 'game' || !app.g) { tutSkip.hidden = true; return; }
+  updateTutor(t, app.g); if (t.finished) { tutDone(); return; }
+  app.tutTip = tutPrompt(t, app.g, ctlStyle()); tutSkip.hidden = !app.tutTip || !!app.paused || app.settingsOpen;
+  if (!tutSkip.hidden) { const r = cv.getBoundingClientRect(), k = r.width / W; tutSkip.style.left = Math.round(r.left + 204 * k) + 'px'; tutSkip.style.top = Math.round(r.top + 24 * k) + 'px'; tutSkip.style.height = Math.round(19 * k) + 'px'; tutSkip.style.width = Math.round(48 * k) + 'px'; tutSkip.style.fontSize = Math.max(7, Math.round(6 * k)) + 'px'; }
+}
+app.tutorial = () => app.tut;
+
 // haptics on touch phones (no-op elsewhere)
 const BUZZ = { die: [60, 40, 90], pup: [20, 30, 20], clear: [30, 30, 30, 30, 60], hammer: 25, extralife: [20, 20, 20] };
 function buzz(ev) { if (BUZZ[ev] && !isMuted() && !root.classList.contains('notouch')) try { navigator.vibrate?.(BUZZ[ev]); } catch {} }
@@ -293,7 +311,7 @@ function frame(now) {
   } else if (app.scene === 'over') { app.overT += dt; if (app.overT > 1 && (startEdge || jumpEdge)) { app.scene = 'title'; recalcFeed(); refreshFeed(true); } }
   else acc = 0;
   startEdge = false; if (app.scene !== 'game') jumpEdge = false;
-  nudgeFrame(); ambientFrame(dt); render(); requestAnimationFrame(frame);
+  tutFrame(); nudgeFrame(); ambientFrame(dt); render(); requestAnimationFrame(frame);
 }
 // ---- ambient: scene per stage, frozen while paused; frames only run while the tab is visible (rAF), audio context suspended when hidden
 let ema = 1 / 60, slowFor = 0;
@@ -323,7 +341,7 @@ function render() { draw(); bgGlow(performance.now()); }
 function draw() {
   const hi = lb.reduce((m, e) => Math.max(m, e.score), 0);
   if (app.scene === 'title') return drawTitle(c, app.t, lb, describe, formatTime, lookNow, !root.classList.contains('notouch') && (root.classList.contains('joy') ? 'joy' : true), { amb: app.amb, event: app.event, feed: app.feed, feedPage: app.feedPage, bones: app.bones, pad: pads.count ? { i: app.padMenuI || 0, brand: pads.brand } : null });
-  drawGame(c, app.g, { hi, paused: app.paused, touch: !root.classList.contains('notouch'), look: lookNow, amb: app.amb, pad: pads.count ? { items: PAUSE_MENU, i: app.padMenuI || 0, brand: pads.brand } : null });
+  drawGame(c, app.g, { hi, paused: app.paused, touch: !root.classList.contains('notouch'), look: lookNow, amb: app.amb, tut: app.tutTip, pad: pads.count ? { items: PAUSE_MENU, i: app.padMenuI || 0, brand: pads.brand } : null });
   if (app.scene === 'entry' || app.scene === 'over') {
     c.fillStyle = '#000d'; c.fillRect(16, 48, W - 32, 150);
     text(c, 'GAME OVER', W / 2, 54, '#e05a6a', 'center', 16);
