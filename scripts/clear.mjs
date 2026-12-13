@@ -47,6 +47,7 @@ await p.evaluate(() => { const g = window.__inu.g; g.lives = 1; g.hazards = []; 
 await p.evaluate(async () => { const E = await import('./src/engine.js'); E.killPlayer(window.__inu.g, 'yarn'); });
 for (let i = 0; i < 200 && (await st()).scene === 'game'; i++) await W(20);
 ok((await st()).scene === 'entry', 'game over -> name entry');
+await W(500); // past the 400ms initials input guard (keys typed right at Game Over are ignored on purpose)
 for (const ch of 'PLAYTEST') await p.keyboard.press('Key' + ch); await W(100);
 await p.locator('#screen').screenshot({ path: 'proof/fix-04-name-entry.png' }); await p.keyboard.press('Enter'); await W(300);
 const lb = await p.evaluate(() => JSON.parse(localStorage.getItem('inu-rescue.leaderboard.v2'))); ok(lb.some(e => e.name === 'PLAYTEST'), 'leaderboard stores PLAYTEST (8 chars)');

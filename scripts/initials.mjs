@@ -17,6 +17,7 @@ const toOver = async p => { for (let i = 0; i < 50 && (await p.evaluate(() => wi
   await p.keyboard.up('ArrowUp'); await p.keyboard.press('ArrowUp'); ok((await name(p)) === 'JNU@0', `keyboard: fresh Up after release edits the letter (${await name(p)})`);
   await p.keyboard.press('KeyZ'); ok((await name(p)) === 'ZNU@1', `keyboard: typing works (${await name(p)})`); await ctx.close(); }
 { const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true }); const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p);
+  await p.addInitScript(() => localStorage.setItem('inu-rescue.settings', '{"joystick":false}')); // joystick is the default now; this script covers the arrow-button pad (same as touch-release)
   await p.goto(URL + '?stage=1'); await p.waitForTimeout(500);
   const c = async k => { const b = await p.locator(`[data-k="${k}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q.x, y: q.y, id: q.id ?? i })) });

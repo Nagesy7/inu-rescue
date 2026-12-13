@@ -1,6 +1,7 @@
 // Live verification (Oct 19): load/start/play/game over, scores+settings persist across reload, NO-WALLET path,
 // fake Phantom provider (counts connect/signMessage/signAndSend; never signs, never real keys), shop reaches the Phantom prompt.
 // Nov 5: #k-wallet bar button no longer exists -> Connect Wallet is #inu-wallet-btn; Vercel analytics 404s ignored on a local server.
+// Dec 13: Phase 2 world map. START on the title opens the map (cursor on CLASSIC RUN); a second START / JUMP / Enter starts the classic run.
 // Env: URL (default live), OUT, ONLY=desktop|touch, V=1 verbose.
 import { chromium, devices } from 'playwright';
 import { mkdirSync } from 'fs';
@@ -32,6 +33,16 @@ async function open(tag, { fake = false, block = false } = {}) {
 const st = (p) => p.evaluate(() => { const a = window.__inu, g = a.g; return { scene: a.scene, paused: a.paused, mode: g?.mode, stage: g?.stage, lives: g?.lives, score: g?.score, x: g?.player?.x, y: g?.player?.y }; });
 const center = async (p, sel) => { const bb = await p.locator(sel).first().boundingBox(); return bb && { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 }; };
 async function touch(p, cdp, type, pts) { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q.x, y: q.y, id: q.id ?? i })) }); }
+// title -> map (checked) -> CLASSIC RUN -> game
+async function startViaMap(p, cdp, tag, label) {
+  if (cdp) await tapK(p, cdp, 'start'); else await p.keyboard.press('Enter');
+  await p.waitForFunction(() => window.__inu.scene === 'map', null, { timeout: 5000 }).catch(() => {});
+  const m = await p.evaluate(() => ({ scene: window.__inu.scene, sel: window.__inu.map?.sel }));
+  ok(m.scene === 'map', `${tag} ${label}: START opens the world map (${m.scene})`);
+  ok(m.sel === 'classic', `${tag} ${label}: map cursor starts on CLASSIC RUN (${m.sel})`);
+  await W(450); // past the map's 350ms input guard
+  if (cdp) await tapK(p, cdp, 'start'); else await p.keyboard.press('Enter');
+}
 async function tapK(p, cdp, k) { const c = await center(p, `#pad [data-k="${k}"]`); await touch(p, cdp, 'touchStart', [c]); await W(60); await touch(p, cdp, 'touchEnd', []); await W(60); }
 
 // ---- 1. NO WALLET: play, game over, scores/settings persist (no window.phantom at all) ----
@@ -45,7 +56,7 @@ async function noWallet(tag) {
   // settings saved locally with no wallet (mute + volume [+ joystick on touch])
   await p.click('#k-set'); await p.fill('#set-vol', '60'); await p.check('#set-mute'); if (tag === 'touch') await p.check('#set-joy'); await p.click('#set-close'); await W(200);
   // start with the real input
-  if (cdp) { await tapK(p, cdp, 'start'); } else await p.keyboard.press('Enter');
+  await startViaMap(p, cdp, tag, 'no-wallet');
   for (let i = 0; i < 100 && (await st(p)).mode !== 'play'; i++) await W(50);
   let s = await st(p); ok(s.scene === 'game' && s.mode === 'play', `${tag} no-wallet: START begins a run (${s.scene}/${s.mode})`);
   // play: bot drives the real keyboard (desktop) or real touch (joystick on touch -> use jump + stick)
@@ -95,7 +106,7 @@ async function noWallet(tag) {
   if (!deep) { await p.screenshot({ path: `${OUT}/no-wallet-${tag}-buy-prompt.png` }); await p.click('#inu-shop [data-x]');
     await p.click('#inu-wallet-btn'); await W(1200); const wtxt = await p.textContent('#inu-wallet'); ok(/Phantom not found|Install/i.test(wtxt) || /Phantom not found/.test(await p.textContent('#k-msg')), `${tag} no-wallet: Connect Wallet -> clear prompt (${wtxt.slice(0, 120)})`);
     await p.screenshot({ path: `${OUT}/no-wallet-${tag}-connect-prompt.png` });
-    s = await st(p); ok(s.scene === 'title', `${tag} no-wallet: still usable after wallet prompts`); await p.keyboard.press('Enter'); await W(400); ok((await st(p)).scene === 'game', `${tag} no-wallet: can start a new run after the prompts`); }
+    s = await st(p); ok(s.scene === 'title', `${tag} no-wallet: still usable after wallet prompts`); await startViaMap(p, null, tag, 'no-wallet'); await W(400); ok((await st(p)).scene === 'game', `${tag} no-wallet: can start a new run after the prompts`); }
   ok(!errs.length, `${tag} no-wallet: no console errors ${errs.join(' | ')}`);
   await ctx.close();
 }
@@ -107,7 +118,7 @@ async function offline(tag) {
   ok(/offline|unreachable|try again/i.test(msg), `${tag} offline: Shop shows a clear message (${msg.trim().slice(0, 100)})`);
   await p.click('#inu-shop [data-x]').catch(() => {}); await p.click('#inu-wallet-btn'); await W(800); const m2 = (await p.textContent('#k-msg')) + ' ' + (await p.textContent('#inu-wallet').catch(() => '')); ok(/offline|unreachable|try again/i.test(m2), `${tag} offline: Sign in shows a clear message (${m2})`);
   await p.screenshot({ path: `${OUT}/no-wallet-${tag}-kibble-offline.png` });
-  await p.keyboard.press('Enter'); await W(800); ok((await st(p)).scene === 'game', `${tag} offline: game still starts`);
+  await startViaMap(p, null, tag, 'offline'); await W(800); ok((await st(p)).scene === 'game', `${tag} offline: game still starts`);
   ok(!errs.length, `${tag} offline: no page errors ${errs.join(' | ')}`); await ctx.close();
 }
 // ---- 3. fake Phantom: Connect Wallet = exactly ONE sign request; shop reaches the Phantom prompt ----
