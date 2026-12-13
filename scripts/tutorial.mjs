@@ -25,7 +25,7 @@ for (const [name, dev] of Object.entries(VIEWS)) {
   ok(touch ? /STICK/.test(s.hint) && !/D-?PAD/i.test(s.hint) : /LEFT/.test(s.hint), name + ': wording matches controls');
   ok(await p.locator('#tut-skip').isVisible(), name + ': SKIP TIPS chip visible');
   const cvb = await p.locator('canvas').boundingBox(), sk = await p.locator('#tut-skip').boundingBox();
-  ok(sk.x >= cvb.x - 1 && sk.x + sk.width <= cvb.x + cvb.width + 1 && sk.y >= cvb.y && sk.y + sk.height < cvb.y + cvb.height * 0.2, name + ': chip sits inside the canvas top-right strip');
+  ok(sk.x >= cvb.x - 1 && sk.x + sk.width <= cvb.x + cvb.width + 1 && sk.y > cvb.y + cvb.height * 0.5 && sk.y + sk.height <= cvb.y + cvb.height + 1, name + ': chip sits inside the canvas, low on the right beside the tip banner');
   await quiet();
   if (touch) { const sb = await p.locator('#stick').boundingBox(), cx = sb.x + sb.width / 2, cy = sb.y + sb.height / 2;
     await tp('touchStart', [{ x: cx, y: cy, id: 0 }]); await tp('touchMove', [{ x: cx + sb.width * 0.4, y: cy, id: 0 }]); await W(600); await quiet(); s = await st();
