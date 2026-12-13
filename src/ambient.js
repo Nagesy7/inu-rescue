@@ -14,6 +14,7 @@ function plan(theme, time, crowd = 1, birds = 1) {
   if (theme === 'tree') { if (night) add('firefly', 5); else { add('bird', 2 + birds); add('squirrel', 1); } }
   else if (theme === 'roof') { add('window', 3); add('pigeon', night ? 1 : 2 + birds); }
   else if (theme === 'truck') { add('ped', 3); add('car', 2); add('window', 2); }
+  else if (theme === 'pier') { add('bird', 1 + birds); }
   else if (theme === 'park') { add('walker', 1 + crowd); if (night) add('firefly', 3); else { add('bird', birds); add('butterfly', 1); } }
   else { add('pigeon', 2 + birds); }
   return L;

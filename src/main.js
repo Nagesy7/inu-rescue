@@ -1,7 +1,7 @@
 import { createGame, step, progress, W, H } from './engine.js';
 import { drawGame, drawTitle, drawMap, text, padHint, tutBannerRect } from './render.js';
 import { loadProgress, saveProgress, recordClear, WORLDS, PAR_MS, STAR_LABELS } from './progress.js';
-import { NODES, mapMove, hitMap, mapEnter } from './worldmap.js';
+import { NODES, mapMove, hitMap, mapEnter, worldOfSel } from './worldmap.js';
 import { STAGES } from './engine.js';
 import { createPads, applyPad, PAUSE_MENU, GLYPHS } from './gamepad.js';
 import { initAudio, play, setMuted, isMuted, setVolume, setMusic, setAmbience, tickAmbience } from './audio.js';
@@ -22,7 +22,7 @@ let lb = loadLB(localStorage);
 // Phase 2 world map: ?stage=N keeps the old deep link (START goes straight into a classic run at stage N); otherwise START opens the map.
 const stageParam = params.get('stage') !== null;
 let prog = loadProgress(localStorage, lb);
-const app = { scene: 'title', g: null, paused: false, t: 0, entry: null, lastEntry: null, map: { sel: 'classic', banner: null, at: 0 }, runKind: 'classic' };
+const app = { scene: 'title', g: null, paused: false, t: 0, entry: null, lastEntry: null, map: { sel: 'classic', banner: null, at: 0, world: 1 }, runKind: 'classic' };
 app.progress = () => prog;
 // ambient life / daily event / activity feed (visual + Bones only; never touches the engine or the prize score)
 app.event = eventFor(Date.now()); app.amb = createAmbient((Date.now() & 0xffff) || 3); app.feed = []; app.board = null; app.bones = 0;
@@ -59,8 +59,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) autoP
 cv.addEventListener('pointerdown', () => { if (softPaused()) app.paused = false; });
 // world map: tap / click a stage node to pick it, tap it again (or JUMP / START) to play; CLASSIC RUN and < TITLE are tap targets too
 cv.addEventListener('pointerdown', e => { if (app.scene !== 'map' || app.settingsOpen) return; initAudio(); const r = cv.getBoundingClientRect();
-  const hit = hitMap((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height); if (hit === null) return; e.preventDefault();
-  if (hit === 'back') return toTitle(); if (hit === app.map.sel) return mapGo(true); app.map.sel = hit; play('toy'); });
+  const hit = hitMap((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height, app.map.world); if (hit === null) return; e.preventDefault();
+  if (hit === 'back') return toTitle();
+  if (hit === 'tab2') { app.map.banner = { kind: 'soon', t: app.t }; return; }
+  if (hit === 'tab0' || hit === 'tab1') { app.map.sel = hit === 'tab0' ? 0 : 4; app.map.world = hit === 'tab0' ? 1 : 2; play('toy'); return; }
+  if (hit === app.map.sel) return mapGo(true); app.map.sel = hit; app.map.world = worldOfSel(hit, app.map.world); play('toy'); });
 // touch buttons: pad-level pointer tracking (multi-touch + sliding between buttons)
 const pad = document.getElementById('pad');
 const ptrs = new Map(); // pointerId -> key
@@ -261,7 +264,7 @@ function toTitle() { app.scene = 'title'; app.padMenuI = 0; recalcFeed(); refres
 function startFromTitle() { if (stageParam) newGame(); else openMap(); }
 function openMap(banner = null) { prog = loadProgress(localStorage, lb); app.scene = 'map'; app.paused = false; app.tut = null;
   app.map.banner = banner ? { ...banner, t: app.t } : null; app.map.at = performance.now(); clearInput(); }
-function mapNav(d) { const n = mapMove(app.map.sel, d); if (n !== app.map.sel) { app.map.sel = n; play('toy'); } }
+function mapNav(d) { const n = mapMove(app.map.sel, d, app.map.world); if (n !== app.map.sel) { app.map.sel = n; app.map.world = worldOfSel(n, app.map.world); play('toy'); } }
 function mapGo(tap = false) { if (!tap && performance.now() - app.map.at < MAP_GUARD_MS) return; const r = mapEnter(app.map.sel, prog);
   if (r.action === 'classic') { initAudio(); newGame({ kind: 'classic' }); }
   else if (r.action === 'stage') { initAudio(); newGame({ kind: 'stage', stage: r.stage }); }
@@ -270,7 +273,7 @@ function onStageClear() { const g = app.g, s = g.stage, r = recordClear(prog, s,
   prog = r.progress; saveProgress(localStorage, prog); KB.K.walletUi?.save?.(); app.lastClear = { stage: s, got: r.got, fresh: r.fresh, unlockedStage: r.unlockedStage, newBest: r.newBest }; }
 function stageRunDone(out) { const s = app.runStage, lc = app.lastClear;
   if (!out && lc && lc.unlockedStage != null) app.map.sel = lc.unlockedStage; else app.map.sel = s;
-  openMap(out ? { kind: 'out', stage: s } : { kind: 'clear', ...lc }); }
+  app.map.world = worldOfSel(app.map.sel, app.map.world); openMap(out ? { kind: 'out', stage: s } : { kind: 'clear', ...lc }); }
 function newGame({ kind = 'classic', stage = startStage } = {}) { const seed = (Date.now() & 0xffff) || 7; app.g = createGame({ seed, stage });
   app.runKind = kind; app.runStage = stage; app.stageKey = stage; app.stageT0 = 0; app.stageDeaths = 0; app.lastClear = null; app.scene = 'game'; app.paused = false;
   app.event = eventFor(Date.now()); app.runEvent = app.event; app.cond = runConditions(seed, app.runEvent, OVER); app.runPups = [0, 0, 0, 0]; app.lastSaved = 0; app.bonesGained = 0;
@@ -378,7 +381,7 @@ function render() { draw(); bgGlow(performance.now()); }
 function draw() {
   const hi = lb.reduce((m, e) => Math.max(m, e.score), 0);
   if (app.scene === 'title') return drawTitle(c, app.t, lb, describe, formatTime, lookNow, !root.classList.contains('notouch') && (root.classList.contains('joy') ? 'joy' : true), { amb: app.amb, event: app.event, feed: app.feed, feedPage: app.feedPage, bones: app.bones, pad: pads.count ? { i: app.padMenuI || 0, brand: pads.brand } : null });
-  if (app.scene === 'map') return drawMap(c, app.t, { prog, sel: app.map.sel, banner: app.map.banner, nodes: NODES, worlds: WORLDS, par: PAR_MS, labels: STAR_LABELS, names: STAGES.map(s => s.name), look: lookNow, ctl: ctlStyle(), pad: pads.count ? { brand: pads.brand } : null });
+  if (app.scene === 'map') return drawMap(c, app.t, { prog, world: app.map.world, sel: app.map.sel, banner: app.map.banner, nodes: NODES, worlds: WORLDS, par: PAR_MS, labels: STAR_LABELS, names: STAGES.map(s => s.name), look: lookNow, ctl: ctlStyle(), pad: pads.count ? { brand: pads.brand } : null });
   drawGame(c, app.g, { hi, practice: app.runKind === 'stage', paused: app.paused, touch: !root.classList.contains('notouch'), look: lookNow, amb: app.amb, tut: app.tutTip, pad: pads.count ? { items: PAUSE_MENU, i: app.padMenuI || 0, brand: pads.brand } : null });
   if (app.scene === 'entry' || app.scene === 'over') {
     c.fillStyle = '#000d'; c.fillRect(16, 48, W - 32, 150);

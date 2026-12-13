@@ -7,12 +7,13 @@ export const PROG_KEY = 'inu-rescue.progress';
 export const PROG_V = 1;
 export const STAGE_COUNT = STAGES.length;
 // time star: clear the stage (including any retries) within this par. Calibrated against the route bot (best 14s / 22s / 38s / 10s).
-export const PAR_MS = [30000, 40000, 60000, 35000];
+export const PAR_MS = [30000, 40000, 60000, 35000, 40000, 40000, 70000, 45000]; // World 2 (Boardwalk) pars from bot playthroughs (best 26s / 23s / 45s / 25s)
 export const STAR_LABELS = ['ALL PUPS', 'NO HITS', 'TIME'];
-// Plan: three worlds of 4 stages. Only the Neighbourhood (the 4 stages that exist) is open; the rest are locked placeholders.
+// Plan: three worlds of 4 stages. Neighbourhood (1) and Boardwalk (2, ends with the ADMIRAL HISS boss) are built; Night Market is a locked placeholder.
+// v1 saves made before World 2 have 4-entry arrays: normalize() pads them to the new stage count, so no version bump is needed.
 export const WORLDS = [
   { id: 'neighbourhood', name: 'NEIGHBOURHOOD', open: true, stages: [0, 1, 2, 3] },
-  { id: 'boardwalk', name: 'BOARDWALK', open: false, stages: [] },
+  { id: 'boardwalk', name: 'BOARDWALK', open: true, stages: [4, 5, 6, 7] },
   { id: 'night-market', name: 'NIGHT MARKET', open: false, stages: [] },
 ];
 export const blankProgress = () => ({ v: PROG_V, unlocked: 1, stars: STAGES.map(() => [false, false, false]), best: STAGES.map(() => null), clears: STAGES.map(() => 0) });
@@ -31,7 +32,8 @@ export function normalize(raw) {
 /** furthest stage reached in saved runs (entry.stage counts across loops, so 5+ means all four were reached) */
 export function legacyUnlocked(lb) {
   let m = 0; if (Array.isArray(lb)) for (const e of lb) { const s = Number(e?.stage); if (Number.isFinite(s)) m = Math.max(m, s); }
-  return Math.max(1, Math.min(STAGE_COUNT, Math.floor(m)));
+  // old runs only ever covered World 1: reaching stage 5+ (a loop) means Dog Park was cleared, which opens Boardwalk 1 and nothing further
+  return m >= 5 ? 5 : Math.max(1, Math.min(4, Math.floor(m)));
 }
 export function loadProgress(storage, lb = []) {
   let raw = null; try { raw = JSON.parse(storage?.getItem(PROG_KEY) || 'null'); } catch { raw = null; }
@@ -52,3 +54,5 @@ export function recordClear(p, stage, run = {}) {
 }
 export const starCount = p => p.stars.reduce((n, s) => n + s.filter(Boolean).length, 0);
 export const isUnlocked = (p, s) => s >= 0 && s < p.unlocked;
+export const stageLabel = s => (s < 4 ? 'STAGE ' + (s + 1) : s === 7 ? 'BOSS' : 'BOARDWALK ' + (s - 3));
+export const worldOf = s => (s >= 4 ? 2 : 1);

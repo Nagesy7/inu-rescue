@@ -38,6 +38,7 @@ const MUSIC = { // scale (Hz), seconds per step, voice, ambience bed [filter typ
   roof:  { scale: [220, 262, 294, 330, 392, 440], step: 0.3, wave: 'sine', bed: ['lowpass', 380, 0.016], fx: ['coo'] },
   truck: { scale: [294, 330, 370, 392, 440, 494, 523], step: 0.22, wave: 'triangle', bed: ['lowpass', 180, 0.03], fx: ['horn'] },
   park:  { scale: [196, 220, 247, 294, 330, 392], step: 0.25, wave: 'triangle', bed: ['bandpass', 900, 0.008], fx: ['chirp', 'bark'] },
+  pier:  { scale: [233, 262, 311, 349, 392, 466], step: 0.28, wave: 'triangle', bed: ['lowpass', 260, 0.022], fx: ['chirp'] }, // boardwalk: sea-wash bed, gull chirps
 };
 const rnd = () => { arng = (arng * 1664525 + 1013904223) >>> 0; return arng / 4294967296; };
 function busTone(f0, f1, dur, type, vol, at) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + dur);

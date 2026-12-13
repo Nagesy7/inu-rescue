@@ -8,7 +8,7 @@ export const PHYS = { walk: 54, climb: 38, jumpVy: -132, grav: 430, jumpVx: 54, 
 export const EASE = { secs: 25, extra: 1.6, firstThrow: 2.4 };
 export function easeOn(g) { return g.stage === 0 && g.loop === 0; }
 export function spawnInterval(g) {
-  const base = Math.max(1.0, g.S.spawn - 0.3 * g.loop);
+  const base = Math.max(1.0, (g.S.boss ? bossPhase(g).spawn : g.S.spawn) - 0.3 * g.loop);
   return easeOn(g) ? base + EASE.extra * Math.max(0, 1 - g.t / EASE.secs) : base;
 }
 export function rollSpeed(g) { return Math.min(PHYS.roll + 8 * g.loop, 40 + 7 * g.stage + 8 * g.loop); }
@@ -55,7 +55,45 @@ export const STAGES = [
     movers: [{kind:'rope',px:128,py:190,L:40,amp:0.75,period:2.6,w:22},{kind:'rope',px:82,py:118,L:40,amp:0.7,period:2.4,w:22,phase:0.5},
              {kind:'rope',px:174,py:118,L:40,amp:0.7,period:2.4,w:22}],
     fleaSpots: [{x:40,p:0},{x:220,p:1}] },
+  // ---- World 2: BOARDWALK (Phase 2). Stage play only: Classic Run still loops World 1 (CLASSIC_STAGES), so its leaderboard is unchanged.
+  { name: 'BOARDWALK', theme: 'pier', world: 2, hazards: ['yarn', 'tin'], spawn: 2.2,
+    plats: [P(0,232,256,232), P(0,196,100,196), P(124,196,256,196), P(20,160,236,160), P(0,124,90,124), P(114,124,170,124), P(194,124,256,124),
+            P(40,88,216,88), P(90,52,200,52)],
+    ladders: [{x:200,top:2,bot:0},{x:60,top:1,bot:0},{x:230,top:3,bot:2},{x:30,top:4,bot:3},{x:210,top:7,bot:6},{x:150,top:8,bot:7}],
+    hammers: [{x:120,p:3}], toys: [{x:240,p:6,k:'bow'},{x:10,p:1,k:'bag'}],
+    start: {x:20,p:0}, checkpoint: {x:128,p:3}, pups: [{x:142,p:5}], exit: {x:180,p:8},
+    perches: [{x:110,p:8},{x:200,p:7},{x:70,p:7}], movers: [], fleaSpots: [] },
+  { name: 'PIER PILINGS', theme: 'pier', world: 2, hazards: ['yarn', 'tin'], spawn: 2.4,
+    // stepping-stone pilings over the water: short hops up and across, a fall into the sea costs a life
+    plats: [P(0,232,60,232), P(80,224,124,224), P(144,216,186,216), P(206,208,256,208), P(150,172,256,172), P(80,164,130,164), P(0,156,60,156),
+            P(10,116,120,116), P(136,104,220,104), P(150,64,250,64)],
+    ladders: [{x:236,top:4,bot:3},{x:30,top:7,bot:6},{x:200,top:9,bot:8}],
+    hammers: [{x:90,p:7}], toys: [{x:240,p:4,k:'bow'},{x:170,p:8,k:'bag'}],
+    start: {x:20,p:0}, checkpoint: {x:200,p:4}, pups: [{x:20,p:6}], exit: {x:236,p:9},
+    perches: [{x:170,p:9},{x:60,p:7},{x:230,p:9}], movers: [], fleaSpots: [] },
+  { name: 'FERRY HOP', theme: 'pier', world: 2, hazards: ['tin', 'yarn'], spawn: 3.2, maxDrop: 72,
+    // ride the little ferry boats between the docks (same ride rules as the delivery vans: nothing is thrown while you ride)
+    plats: [P(0,232,50,232), P(206,224,256,224), P(150,180,256,180), P(0,184,44,184), P(0,140,96,140), P(188,116,256,116)],
+    ladders: [{x:240,top:2,bot:1},{x:20,top:4,bot:3}],
+    hammers: [{x:240,p:2}], toys: [{x:20,p:0,k:'bow'},{x:60,p:4,k:'bag'}],
+    start: {x:20,p:0}, checkpoint: {x:220,p:2}, pups: [{x:180,p:2}], exit: {x:240,p:5},
+    perches: [{x:230,p:5},{x:50,p:4},{x:220,p:5}], fleaSpots: [],
+    movers: [{kind:'truck',y:228,min:38,max:150,w:56,speed:22},{kind:'truck',y:192,min:30,max:120,w:52,speed:20,phase:0.5},
+             {kind:'truck',y:132,min:84,max:160,w:48,speed:22,phase:0.25}] },
+  { name: 'ADMIRAL HISS', theme: 'pier', world: 2, boss: true, hazards: ['yarn'], spawn: 2.4, night: true,
+    // boss: ring the three harbour bells (one lights up at a time) to soak ADMIRAL HISS. Each ring stuns him and starts a harder phase:
+    // phase 1 yarn, phase 2 yarn + tins (shadow warning), phase 3 faster throws. He always raises his paws ('!') before a throw.
+    plats: [P(0,232,256,232), P(0,192,110,192), P(146,192,256,192), P(30,152,226,152), P(0,112,100,112), P(156,112,256,112), P(60,72,196,72)],
+    ladders: [{x:90,top:1,bot:0},{x:166,top:2,bot:0},{x:50,top:3,bot:1},{x:206,top:3,bot:2},{x:40,top:4,bot:3},{x:216,top:5,bot:3}],
+    hammers: [{x:120,p:3}], toys: [{x:10,p:1,k:'bow'},{x:128,p:0,k:'bag'}],
+    start: {x:20,p:0}, pups: [{x:128,p:6}], exit: null, bells: [{x:236,p:2},{x:14,p:4},{x:240,p:5}],
+    perches: [{x:90,p:6},{x:128,p:6},{x:166,p:6}], movers: [], fleaSpots: [] },
 ];
+export const CLASSIC_STAGES = 4; // Classic Run loops World 1 only (unchanged leaderboard / prize-board meaning of 'stage N')
+export const BOSS_PHASES = [{ spawn: 2.4, hazards: ['yarn'] }, { spawn: 1.9, hazards: ['yarn', 'tin'] }, { spawn: 1.45, hazards: ['yarn', 'tin'] }];
+export const BOSS_STUN = 1.6;
+export const isBoss = g => !!g.S.boss;
+export const bossPhase = g => BOSS_PHASES[Math.max(0, Math.min(2, (g.S.bells?.length || 3) - g.bossHp))];
 export function surfaceY(pl, x) { return pl.x2 === pl.x1 ? pl.y1 : pl.y1 + (pl.y2 - pl.y1) * (x - pl.x1) / (pl.x2 - pl.x1); }
 export function ladderEnds(g, L) { return { top: surfaceY(g.plats[L.top], L.x), bot: surfaceY(g.plats[L.bot], L.x) }; }
 
@@ -112,6 +150,8 @@ export function loadStage(g, respawn = false) {
   g.pups = S.pups.map((q, i) => ({ ...at(g, q), freed: g.freed[i] }));
   g.pup = g.pups[0]; // first caged pup (render/tests)
   g.exit = S.exit ? at(g, S.exit) : null;
+  if (!respawn) g.bossHp = S.bells ? S.bells.length : 0; g.bellsRung = S.bells ? S.bells.map((b, i) => i < S.bells.length - g.bossHp) : [];
+  g.bells = (S.bells || []).map((b, i) => ({ ...at(g, b), rung: g.bellsRung[i] })); g.stun = 0;
   g.perch = 0; const c0 = at(g, S.perches[0]);
   g.cat = { x: c0.x, y: c0.y, throwT: 0, fallen: false, hop: null, dir: 1, nextHop: 5 };
   updateLifts(g);
@@ -199,7 +239,7 @@ function stepCat(g) {
 function spawnHazard(g) {
   const S = g.S, c = g.cat, lv = g.loop, p = g.player;
   if (p.ride?.kind === 'truck' && p.state === 'walk') return; // fair: nothing is thrown at you while you ride a delivery van roof
-  const kind = S.hazards[Math.floor(g.rng() * S.hazards.length)];
+  const hz = S.boss ? bossPhase(g).hazards : S.hazards, kind = hz[Math.floor(g.rng() * hz.length)];
   if (kind === 'yarn') {
     if (c.hop) return;
     const d = Math.sign(p.x - c.x) || 1;
@@ -323,17 +363,27 @@ function collisions(g) {
   const cp = g.S.checkpoint;
   if (cp && !g.cp && p.state === 'walk') { const gr = findGround(g, p.x, p.y, 2, 2); if (gr && gr.pl === g.plats[cp.p]) { g.cp = true; g.events.push('checkpoint'); g.popups.push({ x: p.x, y: p.y - 22, text: 'CHECKPOINT', t: 1.5 }); } }
   if (p.state === 'dead') return;
+  if (g.bells.length) { const i = g.bells.findIndex(b => !b.rung); const b = g.bells[i];
+    if (b && p.state !== 'air' && Math.abs(p.x - b.x) < 10 && Math.abs(p.y - b.y) < 10) ringBell(g, i); if (g.mode !== 'play') return; }
   g.pups.forEach((q, i) => { if (!q.freed && Math.abs(p.x - q.x) < 14 && Math.abs(p.y - q.y) < 10) freePup(g, i); });
   if (g.exit && g.pups.every(q => q.freed) && Math.abs(p.x - g.exit.x) < 12 && Math.abs(p.y - g.exit.y) < 10) clearStage(g);
+}
+/** boss: ring the lit bell -> splash ADMIRAL HISS (hp-1), clear the air, stun him; the last bell defeats him (stage clear) */
+export function ringBell(g, i) {
+  const b = g.bells[i]; if (!b || b.rung || g.mode !== 'play') return;
+  b.rung = true; g.bellsRung[i] = true; g.bossHp = Math.max(0, g.bossHp - 1); g.events.push('bosshit');
+  addScore(g, 1000, b.x, b.y - 20); g.popups.push({ x: g.cat.x, y: g.cat.y - 40, text: 'SPLOSH!', t: 1.4 });
+  g.hazards = []; g.stun = BOSS_STUN; g.spawnT = BOSS_STUN + 1; g.cat.hop = null;
+  if (g.bossHp <= 0) clearStage(g);
 }
 export function clearStage(g) {
   if (g.mode !== 'play') return;
   g.pups.forEach((q, i) => { if (!q.freed) { q.freed = true; g.freed[i] = true; g.saved = (g.saved || 0) + 1; } });
-  addScore(g, g.bonus, g.player.x, g.player.y - 24); g.height = 100; g.mode = 'clear'; g.timer = 2.5; g.cat.fallen = !!g.S.final; g.events.push('clear');
+  addScore(g, g.bonus, g.player.x, g.player.y - 24); g.height = 100; g.mode = 'clear'; g.timer = 2.5; g.cat.fallen = !!g.S.final || !!g.S.boss; g.events.push('clear');
 }
 
 export function progress(g) {
-  return { stage: g.loop * STAGES.length + g.stage + 1, height: Math.floor(g.height), timeMs: Math.round(g.runTime), score: g.score, saved: g.saved || 0 };
+  return { stage: g.loop * CLASSIC_STAGES + g.stage + 1, height: Math.floor(g.height), timeMs: Math.round(g.runTime), score: g.score, saved: g.saved || 0 };
 }
 // stage progress 0-100: share of caged pups freed, plus how far the rescuer has climbed toward the next goal
 function trackHeight(g) {
@@ -354,14 +404,14 @@ export function step(g, inp = {}) {
     return;
   }
   if (g.mode === 'clear') {
-    g.timer -= DT; if (g.timer <= 0) { g.stage++; if (g.stage >= STAGES.length) { g.stage = 0; g.loop++; } loadStage(g); g.mode = 'intro'; g.timer = 1.5; }
+    g.timer -= DT; if (g.timer <= 0) { const w1 = g.stage < CLASSIC_STAGES; g.stage++; if (w1 && g.stage >= CLASSIC_STAGES) { g.stage = 0; g.loop++; } else if (g.stage >= STAGES.length) { g.stage = CLASSIC_STAGES; g.loop++; } loadStage(g); g.mode = 'intro'; g.timer = 1.5; }
     return;
   }
   if (g.mode !== 'play') return;
   g.t += DT; updateLifts(g);
   g.bonusClock += DT; if (g.bonusClock >= 2) { g.bonusClock -= 2; g.bonus = Math.max(0, g.bonus - 100); if (g.bonus === 0) { killPlayer(g, 'time'); return; } }
-  stepCat(g);
-  g.spawnT -= DT;
+  if (g.stun > 0) g.stun = Math.max(0, g.stun - DT); else stepCat(g);
+  if (!(g.stun > 0)) g.spawnT -= DT;
   if (g.spawnT <= 0) { spawnHazard(g); g.spawnT = spawnInterval(g) + g.rng() * 1.0; }
   if (g.S.fleaSpots.length) { g.fleaT -= DT; if (g.fleaT <= 0) { g.fleaT = 6 - Math.min(2, g.loop); const s = g.S.fleaSpots[Math.floor(g.rng() * g.S.fleaSpots.length)]; const q = at(g, s); spawnFlea(g, q.x, q.y); } }
   stepPlayer(g, inp); trackHeight(g);

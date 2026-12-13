@@ -4,6 +4,7 @@
 import { findGround, ladderEnds } from './engine.js';
 const L = (g, i) => g.lifts[i];
 const freed = (g, i = 0) => g.pups[i].freed;
+const bell = g => g.bells.findIndex(b => !b.rung); // boss: index of the lit bell
 export const ROUTES = [
   { 0: g => ({ x: 110, act: 'up' }), 1: g => ({ x: 60, act: 'up' }), 3: g => freed(g) ? { x: 80, act: 'up' } : { x: 150 },
     4: g => ({ x: 50, act: 'up' }), 6: g => ({ x: 100, act: 'up' }), 7: g => ({ x: g.exit.x }) },
@@ -21,6 +22,22 @@ export const ROUTES = [
     4: g => freed(g, 2) ? { x: 150, act: 'drop', dir: 1, when: g => L(g, 2).x1 < 148 } : { x: 128 },
     lift2: g => ({ x: L(g, 2).x1 + 11, act: 'drop', dir: 1, when: g => L(g, 2).x1 + 11 > 194 }), 3: g => ({ x: 242 }),
     1: g => ({ x: 226, act: 'up' }) },
+  // ---- World 2 (Boardwalk)
+  { 0: g => ({ x: 200, act: 'up' }), 1: g => ({ x: 96, act: 'jump', dir: 1 }), 2: g => ({ x: 230, act: 'up' }), 3: g => ({ x: 30, act: 'up' }),
+    4: g => ({ x: 86, act: 'jump', dir: 1 }), 5: g => freed(g) ? { x: 166, act: 'jump', dir: 1 } : { x: 142 }, 6: g => ({ x: 210, act: 'up' }),
+    7: g => ({ x: 150, act: 'up' }), 8: g => ({ x: g.exit.x }) },
+  { 0: g => ({ x: 57, act: 'jump', dir: 1 }), 1: g => ({ x: 121, act: 'jump', dir: 1 }), 2: g => ({ x: 183, act: 'jump', dir: 1 }), 3: g => ({ x: 236, act: 'up' }),
+    4: g => ({ x: 153, act: 'jump', dir: -1 }), 5: g => ({ x: 83, act: 'jump', dir: -1 }), 6: g => freed(g) ? { x: 30, act: 'up' } : { x: 20 },
+    7: g => ({ x: 117, act: 'jump', dir: 1 }), 8: g => ({ x: 200, act: 'up' }), 9: g => ({ x: g.exit.x }) },
+  { 0: g => ({ x: 46, act: 'jump', dir: 1, when: g => L(g, 0).x1 < 46 && L(g, 0).dx > 0 }),
+    lift0: g => ({ x: L(g, 0).x2 - 6, act: 'jump', dir: 1, when: g => L(g, 0).x2 > 198 }),
+    1: g => ({ x: 240, act: 'up' }), 2: g => freed(g) ? { x: 153, act: 'drop', dir: -1, when: g => L(g, 1).x2 > 158 && L(g, 1).x2 < 168 && L(g, 1).dx > 0 } : { x: 180 },
+    lift1: g => ({ x: L(g, 1).x1 + 6, act: 'jump', dir: -1, when: g => L(g, 1).x1 < 36 }),
+    3: g => ({ x: 20, act: 'up' }), 4: g => ({ x: 92, act: 'jump', dir: 1, when: g => L(g, 2).x1 < 94 && L(g, 2).dx > 0 }),
+    lift2: g => ({ x: L(g, 2).x2 - 6, act: 'jump', dir: 1, when: g => L(g, 2).x2 > 198 }), 5: g => ({ x: g.exit.x }) },
+  { 0: g => ({ x: 166, act: 'up' }), 1: g => ({ x: 50, act: 'up' }), 2: g => bell(g) === 0 ? { x: 236 } : { x: 206, act: 'up' },
+    3: g => bell(g) <= 1 ? { x: 40, act: 'up' } : { x: 216, act: 'up' }, 4: g => bell(g) <= 1 ? { x: 14 } : { x: 100, act: 'drop', dir: 1 },
+    5: g => ({ x: 240 }), 6: g => ({ x: 128 }) },
 ];
 export function botInput(g) {
   const p = g.player, inp = { left: false, right: false, up: false, down: false, jump: false };

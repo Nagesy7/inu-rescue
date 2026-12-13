@@ -7,7 +7,7 @@ const W = ms => new Promise(r => setTimeout(r, ms));
 for (const [name, dev] of Object.entries(VIEWS)) {
   const touch = !!dev.hasTouch, ctx = await b.newContext(dev), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e)));
   const cdp = touch ? await ctx.newCDPSession(p) : null; const tp = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
-  const st = () => p.evaluate(() => ({ scene: __inu.scene, sel: __inu.map.sel, banner: __inu.map.banner?.kind || null, kind: __inu.runKind, stage: __inu.g?.stage, mode: __inu.g?.mode, tip: __inu.tutTip?.step || null, prog: __inu.progress() }));
+  const st = () => p.evaluate(() => ({ scene: __inu.scene, sel: __inu.map.sel, world: __inu.map.world, banner: __inu.map.banner?.kind || null, kind: __inu.runKind, stage: __inu.g?.stage, mode: __inu.g?.mode, tip: __inu.tutTip?.step || null, prog: __inu.progress() }));
   const ls = k => p.evaluate(k => localStorage.getItem(k), k);
   const cvTap = async (x, y) => { const bx = await p.locator('#screen').boundingBox(), px = bx.x + x * bx.width / 256, py = bx.y + y * bx.height / 240; if (touch) await p.touchscreen.tap(px, py); else await p.mouse.click(px, py); await W(150); };
   const go = async () => { if (touch) { const c = await p.locator('[data-k="jump"]').boundingBox(); await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2); } else await p.keyboard.press('Enter'); await W(200); };
@@ -49,6 +49,31 @@ for (const [name, dev] of Object.entries(VIEWS)) {
   await nav('down'); await W(400); await go(); s = await st(); ok(s.scene === 'game' && s.kind === 'classic' && s.stage === 0, name + ': CLASSIC RUN starts the original run at stage 1');
   await p.evaluate(async () => { for (let i = 0; i < 40 && __inu.g.mode !== 'play'; i++) await new Promise(r => setTimeout(r, 100)); const E = await import('./src/engine.js'); __inu.g.lives = 1; E.killPlayer(__inu.g, 'yarn'); });
   await waitScene('entry', 60); s = await st(); ok(s.scene === 'entry', name + ': classic game over still goes to initials / leaderboard');
+  // ---- WORLD 2: BOARDWALK (unlocks after Dog Park, tabs, nav, Boardwalk stage, boss via bells)
+  const setProg = u => p.evaluate(u => { localStorage.clear(); localStorage.setItem('inu-rescue.tutorial', '{"v":1,"done":true}'); localStorage.setItem('inu-rescue.progress', JSON.stringify({ v: 1, unlocked: u })); }, u);
+  const waitPlay = () => p.evaluate(async () => { for (let i = 0; i < 40 && __inu.g.mode !== 'play'; i++) await new Promise(r => setTimeout(r, 100)); });
+  await setProg(4); await p.reload(); await W(1200); await go(); s = await st();
+  ok(s.scene === 'map' && s.world === 1 && s.prog.unlocked === 4, name + ': World 1 fully open, World 2 still locked (unlocked ' + s.prog.unlocked + ')');
+  await nav('right'); for (let i = 0; i < 3; i++) await nav('right'); s = await st(); ok(s.sel === 3, name + ': cursor on DOG PARK');
+  await nav('right'); s = await st(); ok(s.sel === 4 && s.world === 2, name + ': right from Dog Park walks onto the World 2 map (Boardwalk 1)');
+  await go(); s = await st(); ok(s.scene === 'map' && s.banner === 'locked', name + ': Boardwalk 1 locked until Dog Park is cleared');
+  await nav('left'); s = await st(); ok(s.sel === 3 && s.world === 1, name + ': left returns to World 1'); await W(1900); await go(); await waitPlay();
+  await quiet(); await p.evaluate(async () => { const g = __inu.g; for (const q of g.pups) { g.hazards = []; if (q.freed) continue; g.player.x = q.x; g.player.y = q.y; g.player.state = 'walk'; g.player.vy = 0; await new Promise(r => setTimeout(r, 200)); } }); await W(300); await waitScene('map'); s = await st();
+  ok(s.scene === 'map' && s.banner === 'clear' && s.sel === 4 && s.world === 2 && s.prog.unlocked === 5, name + ': clearing Dog Park opens World 2 and moves the cursor to Boardwalk 1 (sel ' + s.sel + ', world ' + s.world + ')');
+  await W(400); await go(); s = await st(); ok(s.scene === 'game' && s.kind === 'stage' && s.stage === 4, name + ': enter BOARDWALK 1 (stage play)');
+  await waitPlay(); ok(await p.evaluate(() => __inu.g.S.theme === 'pier'), name + ': Boardwalk stage uses the pier theme');
+  await quiet(); await clearNow(); await W(300); await waitScene('map'); s = await st(); ok(s.sel === 5 && s.prog.unlocked === 6 && s.prog.stars[4][0], name + ': Boardwalk 1 clear saves stars and opens Boardwalk 2');
+  await setProg(8); await p.reload(); await W(1200); await go(); s = await st(); ok(s.world === 1, name + ': map opens on World 1 by default');
+  await cvTap(128, 22); s = await st(); ok(s.world === 2 && s.sel === 4, name + ': ' + (touch ? 'tap' : 'click') + ' the BOARDWALK tab switches to World 2');
+  await cvTap(212, 22); s = await st(); ok(s.banner === 'soon' && s.world === 2, name + ': Night Market tab says coming later');
+  await cvTap(40, 22); s = await st(); ok(s.world === 1 && s.sel === 0, name + ': NEIGHBOURHOOD tab switches back'); await cvTap(128, 22);
+  await cvTap(214, 112); s = await st(); ok(s.sel === 7, name + ': pick the BOSS node'); await cvTap(214, 112); s = await st();
+  ok(s.scene === 'game' && s.kind === 'stage' && s.stage === 7, name + ': enter ADMIRAL HISS boss stage');
+  await waitPlay(); await W(1500); ok(await p.evaluate(() => __inu.g.bossHp === 3 && __inu.g.bells.length === 3), name + ': boss has 3 HP / 3 bells');
+  const hp = []; for (let i = 0; i < 3; i++) { hp.push(await p.evaluate(async i => { const g = __inu.g, b = g.bells[i]; g.hazards = []; g.player.x = b.x; g.player.y = b.y; g.player.state = 'walk'; g.player.vy = 0; await new Promise(r => setTimeout(r, 250)); return g.bossHp; }, i)); if (i < 2) await W(1800); }
+  s = await st(); ok(hp.join() === '2,1,0' && (s.mode === 'clear' || s.scene === 'map'), name + ': walking onto the 3 bells soaks Admiral Hiss 3 times and defeats him (hp ' + hp.join() + ')');
+  await waitScene('map'); s = await st(); ok(s.scene === 'map' && s.banner === 'clear' && s.prog.stars[7][0], name + ': boss clear saved on the map');
+  ok(await ls('inu-rescue.leaderboard.v2') === null && await ls('inu-rescue.bones') === null, name + ': World 2 stage play wrote no leaderboard entry and no Bones');
   // back to title from the map
   await p.goto(URL); await W(1200); if (touch) await go(); else await p.keyboard.press('Enter'); await W(400);
   if (touch) { await cvTap(222, 213); } else await p.keyboard.press('Escape'); await W(200); s = await st(); ok(s.scene === 'title', name + ': ' + (touch ? '< TITLE tap' : 'Esc') + ' returns to the title');
