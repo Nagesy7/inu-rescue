@@ -1,5 +1,5 @@
 import { createGame, step, progress, W, H } from './engine.js';
-import { drawGame, drawTitle, drawMap, text, padHint } from './render.js';
+import { drawGame, drawTitle, drawMap, text, padHint, tutBannerRect } from './render.js';
 import { loadProgress, saveProgress, recordClear, WORLDS, PAR_MS, STAR_LABELS } from './progress.js';
 import { NODES, mapMove, hitMap, mapEnter } from './worldmap.js';
 import { STAGES } from './engine.js';
@@ -319,7 +319,7 @@ function tutFrame() {
   if (!t || app.scene !== 'game' || !app.g) { tutSkip.hidden = true; return; }
   updateTutor(t, app.g); if (t.finished) { tutDone(); return; }
   app.tutTip = tutPrompt(t, app.g, ctlStyle()); tutSkip.hidden = !app.tutTip || !!app.paused || app.settingsOpen;
-  if (!tutSkip.hidden) { const r = cv.getBoundingClientRect(), k = r.width / W; tutSkip.style.left = Math.round(r.left + 204 * k) + 'px'; tutSkip.style.top = Math.round(r.top + 24 * k) + 'px'; tutSkip.style.height = Math.round(19 * k) + 'px'; tutSkip.style.width = Math.round(48 * k) + 'px'; tutSkip.style.fontSize = Math.max(7, Math.round(6 * k)) + 'px'; }
+  if (!tutSkip.hidden) { const r = cv.getBoundingClientRect(), k = r.width / W, tch = !root.classList.contains('notouch'), br = tutBannerRect(app.g, tch); tutSkip.style.left = Math.round(r.left + (br.x + br.w + 4) * k) + 'px'; tutSkip.style.top = Math.round(r.top + br.y * k) + 'px'; tutSkip.style.height = Math.round(19 * k) + 'px'; tutSkip.style.width = Math.round((252 - br.x - br.w - 4) * k) + 'px'; tutSkip.style.fontSize = Math.max(6, Math.round(5.5 * k)) + 'px'; }
 }
 app.tutorial = () => app.tut;
 

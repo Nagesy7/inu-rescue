@@ -133,12 +133,27 @@ function drawHazard(c, b) {
     R(c, x - 5, y - 3, 10, 8, '#b0b8c8'); R(c, x - 5, y - 1, 10, 3, '#e05a3a'); R(c, x - 2, y - 1, 2, 2, '#fff');
   }
 }
-// Stage-1 tutorial tip (see tutorial.js): a pixel banner under the HUD (moves to the bottom when the hero is near the top) plus a bobbing arrow.
-export function drawTutorial(c, g, tp, t) {
-  const y = tp.low ? 199 : 24, w = 196;
-  R(c, 3, y - 1, w + 2, 21, '#f0c840'); R(c, 4, y, w, 19, '#10142af0');
-  text(c, tp.title, 8, y + 1, '#f0c840', 'left', 7); text(c, tp.n + '/' + tp.of, w - 2, y + 2, '#8a90b8', 'right', 6);
-  text(c, tp.hint, 8, y + 10, '#fff', 'left', 7);
+// Stage-1 tutorial tip (see tutorial.js) + bobbing target arrow. Placement:
+//  touch: low, centred, in the gap between the floor and the lowest branches (y 199..219): never over the cat or van (top) and clear of the caged pup.
+//  desktop: just under the HUD band (y 24), centred, out of the top-right corner.
+// If the hero stands inside the banner's box it fades to a faint outline so the hero is never hidden for long.
+// Returns the banner box {x,y,w,h,faded}. Touch has two slots: low (y 207, between the floor and the lowest branches) and, when the hero
+// stands in that slot, raised (y 173, between the two lowest branch rows). Desktop uses one slot just under the HUD (y 24); it fades instead.
+export function tutBannerRect(g, touch) {
+  touch = true; // same low placement on every layout (desktop included): out of the top HUD band, never over the cat or van
+  const w = 178, x = Math.round((W - w) / 2), h = 19, p = g.player;
+  const hits = y => p.x + 7 > x - 1 && p.x - 7 < x + w + 1 && p.y > y - 1 && p.y - 17 < y + h + 1;
+  if (!hits(207)) return { x, y: 207, w, h, faded: false };
+  if (!hits(173)) return { x, y: 173, w, h, faded: false };
+  return { x, y: 207, w, h, faded: true };
+}
+export function drawTutorial(c, g, tp, t, touch = false) {
+  const { x, y, w, h, faded } = tutBannerRect(g, touch);
+  c.save(); if (faded) c.globalAlpha = 0.3;
+  R(c, x - 1, y - 1, w + 2, h + 2, '#f0c840'); R(c, x, y, w, h, '#10142af0');
+  text(c, tp.title, x + 4, y + 1, '#f0c840', 'left', 7); text(c, tp.n + '/' + tp.of, x + w - 4, y + 2, '#8a90b8', 'right', 6);
+  text(c, tp.hint, x + 4, y + 10, '#fff', 'left', 7);
+  c.restore();
   const a = tp.target; if (!a) return; const bob = Math.round(Math.sin(t * 7) * 2), d = a.dir, vx = d === 'right' ? bob : 0, vy = d === 'up' ? -bob : d === 'down' ? bob : 0;
   for (const [o, col] of [[1, '#000'], [0, '#f0c840']]) for (let j = 0; j < 4; j++) { // 4-row pixel arrowhead, 7 wide at the base
     const len = d === 'up' ? 2 * j + 1 : 7 - 2 * j, off = (len >> 1) + o;
@@ -207,7 +222,7 @@ export function drawGame(c, g, opts = {}) {
   text(c, `PUPS ${g.pups.filter(q => q.freed).length}/${g.pups.length}`, 48, 15, '#f8a0c0', 'left', 6);
   if (g.mode === 'intro') { text(c, `STAGE ${g.loop * 4 + g.stage + 1}`, W / 2, 100, '#fff', 'center', 12); text(c, g.S.final ? 'OPEN ALL 3 KENNELS!' : 'FREE THE PUP, THEN REACH THE VAN!', W / 2, 116, '#f0c840', 'center', 7); if (opts.practice) text(c, 'STAGE PLAY - PRACTICE, NOT RANKED', W / 2, 128, '#8ad0f0', 'center', 6); }
   if (g.mode === 'clear') { text(c, 'STAGE CLEAR!', W / 2, 100, '#7ae07a', 'center', 14); text(c, `PUPS SAVED: ${g.saved || 1}`, W / 2, 118, '#ff8aa0', 'center', 8); }
-  if (opts.tut) drawTutorial(c, g, opts.tut, t);
+  if (opts.tut) drawTutorial(c, g, opts.tut, t, !!opts.touch);
   if (opts.paused) { const pm = opts.pad; R(c, 0, 0, W, H, '#0008'); R(c, 32, 80, W - 64, 64, '#000d');
     text(c, opts.paused === 'pad' ? (pm ? 'CONTROLLER BACK' : 'CONTROLLER OFF') : 'PAUSED', W / 2, 86, opts.paused === 'pad' ? '#f0c840' : '#fff', 'center', opts.paused === 'pad' ? 12 : 16);
     if (opts.paused === 'pad') text(c, pm ? 'PRESS ANY BUTTON TO RESUME' : opts.touch ? 'RECONNECT, TAP OR PRESS ANY KEY' : 'RECONNECT, CLICK OR PRESS ANY KEY', W / 2, 110, '#ddd', 'center', 7);
