@@ -7,7 +7,11 @@ mkdirSync(OUT, { recursive: true });
 const VIEWS = { 'phone-844x390': { ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 390 } }, 'desktop-1280x800': { viewport: { width: 1280, height: 800 } } };
 const b = await chromium.launch(); const W = ms => new Promise(r => setTimeout(r, ms)); let fail = 0;
 for (const [tag, dev] of Object.entries(VIEWS)) {
-  const touch = !!dev.hasTouch, ctx = await b.newContext(dev), p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e)));
+  const touch = !!dev.hasTouch, ctx = await b.newContext(dev), errs = [];
+  // protected Vercel preview: run under `vc env run` and the short-lived OIDC token is added ONLY to requests for the preview origin (never logged)
+  const tok = process.env.VERCEL_OIDC_TOKEN, origin = new globalThis.URL(URL).origin;
+  if (process.env.PREVIEW_AUTH === '1' && tok) await ctx.route(u => u.origin === origin, r => r.continue({ headers: { ...r.request().headers(), 'x-vercel-trusted-oidc-idp-token': tok } }));
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e)));
   const shot = async n => { await p.screenshot({ path: OUT + '/' + MODE + '-' + tag + '-' + n + '.png' }); console.log('shot', MODE + '-' + tag + '-' + n); };
   const st = () => p.evaluate(() => ({ scene: __inu.scene, mode: __inu.g?.mode }));
   const press = async k => { if (touch) { const c = await p.locator('[data-k="' + k + '"]').boundingBox(); await p.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2); } else await p.keyboard.press('Enter'); };
