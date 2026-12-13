@@ -1,5 +1,5 @@
 // Joystick proof (phone landscape 667x375 + 750x342, real CDP multi-touch): OFF by default (D-pad), toggle ON in Settings,
-// stick + JUMP at once, stick up climbs a ladder, setting persists across reload, toggle OFF brings the D-pad back.
+// stick + JUMP at once, stick up climbs a ladder, setting persists across reload, toggle OFF brings the D-pad back. (Joystick is now the default.)
 import { chromium } from 'playwright';
 const URL = process.env.URL || 'http://localhost:8191/', OUT = process.env.OUT || '/workspace/inu-rescue-audit/joystick';
 const b = await chromium.launch(); let fail = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
@@ -13,13 +13,13 @@ for (const [w, h] of [[667, 375], [750, 342]]) {
   const vis = s => p.locator(s).isVisible();
   const st = () => p.evaluate(() => { const g = window.__inu.g; return { mode: g?.mode, x: g?.player.x, y: g?.player.y, ps: g?.player.state }; });
   await p.goto(URL + '?stage=1'); await p.waitForTimeout(700);
-  ok(!(await vis('#stick')) && await vis('.dpad'), `${tag}: default OFF -> classic D-pad shown, no stick`);
+  ok(await vis('#stick') && !(await vis('.dpad')), `${tag}: default ON -> joystick shown, no D-pad`);
   ok(await p.evaluate(() => localStorage.getItem('inu-rescue.settings')) === null, `${tag}: nothing written until the player changes it`);
   await p.screenshot({ path: `${OUT}/${tag}-off-default.png` });
-  // toggle ON via Settings
+  // toggle OFF then back ON via Settings
   await tapAt(await ctr('#k-set')); ok(await vis('#settings'), `${tag}: settings panel opens`);
   await p.screenshot({ path: `${OUT}/${tag}-toggle-panel.png` });
-  await tapAt(await ctr('#set-joy')); await tapAt(await ctr('#set-close'));
+  await tapAt(await ctr('#set-joy')); ok(!(await vis('#stick')) && await vis('.dpad'), `${tag}: untick -> arrow buttons`); await tapAt(await ctr('#set-joy')); await tapAt(await ctr('#set-close'));
   ok(await vis('#stick') && !(await vis('.dpad')), `${tag}: ON -> stick shown, D-pad hidden`);
   ok(JSON.parse(await p.evaluate(() => localStorage.getItem('inu-rescue.settings'))).joystick === true, `${tag}: saved to localStorage (cloud-synced key)`);
   const cv = await p.locator('canvas').boundingBox(), S = await ctr('#stick'), J = await ctr('[data-k=jump]');

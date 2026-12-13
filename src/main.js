@@ -315,7 +315,11 @@ function recalcFeed() { const today = sydneyDate(); app.event = app.scene === 'g
 setInterval(() => { if (app.scene === 'title' && !document.hidden) { recalcFeed(); refreshFeed(); } }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && app.scene === 'title') refreshFeed(); });
 recalcFeed(); refreshFeed(true); app.counts = () => counts(app.amb);
-function render() { draw(); }
+// phone-landscape gutter glow: a tiny blurred copy of the live frame behind the controls (CSS blurs/scales it). ~8 fps, skipped on reduced effects.
+const bgEl = document.getElementById('bg'), bgCv = document.createElement('canvas'), bgc = bgCv.getContext('2d'); bgCv.width = 48; bgCv.height = 22; let bgAt = 0; // detached canvas: the page still has one <canvas>
+function bgGlow(now) { if (now - bgAt < 120) return; bgAt = now; const red = app.reduced(); root.classList.toggle('reduced-fx', red);
+  if (red || getComputedStyle(bgEl).display === 'none') return; bgc.drawImage(cv, 0, 0, 48, 22); bgEl.style.backgroundImage = 'url(' + bgCv.toDataURL() + ')'; }
+function render() { draw(); bgGlow(performance.now()); }
 function draw() {
   const hi = lb.reduce((m, e) => Math.max(m, e.score), 0);
   if (app.scene === 'title') return drawTitle(c, app.t, lb, describe, formatTime, lookNow, !root.classList.contains('notouch') && (root.classList.contains('joy') ? 'joy' : true), { amb: app.amb, event: app.event, feed: app.feed, feedPage: app.feedPage, bones: app.bones, pad: pads.count ? { i: app.padMenuI || 0, brand: pads.brand } : null });
@@ -325,12 +329,12 @@ function draw() {
     text(c, 'GAME OVER', W / 2, 54, '#e05a6a', 'center', 16);
     const pr = app.lastProg; text(c, describe(pr), W / 2, 76, '#f0c840', 'center', 7);
     text(c, `score ${pr.score}  pups saved ${pr.saved || 0}${app.bonesGained ? `  +${app.bonesGained} BONES` : ''}`, W / 2, 86, '#ccc', 'center', 7);
-    if (app.posted) text(c, app.posted, W / 2, 93, '#7ae07a', 'center', 6);
+    if (app.posted) text(c, app.posted, W / 2, 93, '#7ae07a', 'center', 7);
     if (app.scene === 'entry') {
       text(c, 'NEW BEST RUN! ENTER INITIALS', W / 2, 102, '#7ae07a', 'center', 7);
-      app.entry.ch.forEach((ch, i) => { const x = W / 2 - 3.5 * 22 + i * 22; text(c, ch === BLANK ? '_' : LET[ch], x, 116, i === app.entry.i ? '#fff' : '#888', 'center', 16);
+      app.entry.ch.forEach((ch, i) => { const x = W / 2 - 3.5 * 22 + i * 22; text(c, ch === BLANK ? '_' : LET[ch], x, 116, i === app.entry.i ? '#fff' : '#b0b0c0', 'center', 16);
         if (i === app.entry.i) { c.fillStyle = '#fff'; c.fillRect(x - 5, 134, 10, 1); } });
-      if (pads.count) padHint(c, pads.brand, [['a', 'NEXT'], ['b', 'DELETE']], 142); else text(c, 'TYPE or UP/DOWN  ENTER next  ENTER on _ = done', W / 2, 142, '#888', 'center', 6);
+      if (pads.count) padHint(c, pads.brand, [['a', 'NEXT'], ['b', 'DELETE']], 142); else text(c, 'TYPE or UP/DOWN  ENTER next  ENTER on _ = done', W / 2, 142, '#e8e8f0', 'center', 7);
     } else {
       text(c, 'LEADERBOARD (progress, then time)', W / 2, 100, '#5ad0d8', 'center', 7);
       lb.slice(0, 8).forEach((e, i) => text(c, `${String(i + 1).padStart(2)} ${e.name} S${e.stage} H${String(e.height).padStart(3)} ${formatTime(e.timeMs)}`, 40, 112 + i * 10, e === app.lastEntry ? '#f0c840' : '#ccc', 'left', 7));

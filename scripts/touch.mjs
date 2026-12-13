@@ -3,7 +3,7 @@ import { chromium, devices } from 'playwright';
 const URL = process.env.URL || 'http://localhost:8137/';
 const browser = await chromium.launch(); let fail = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
 for (const [name, dev, tag] of [['iPhone 13', devices['iPhone 13'], 'iphone'], ['Pixel 7', devices['Pixel 7'], 'pixel'], ['iPhone 13 landscape', devices['iPhone 13 landscape'], 'iphone-landscape']]) {
-  const ctx = await browser.newContext({ ...dev }); const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p);
+  const ctx = await browser.newContext({ ...dev }); const p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('inu-rescue.settings', '{"joystick":false}')); const cdp = await ctx.newCDPSession(p);
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(URL + '?stage=1'); await p.waitForTimeout(400);
   const c = async k => { const b = await p.locator(`[data-k="${k}"]`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };

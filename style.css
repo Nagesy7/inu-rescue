@@ -77,3 +77,18 @@ html:not(.notouch) #settings kbd{display:none}
 #shop-nudge a,#shop-nudge button{background:#222a44;color:#f0c840;border:1px solid #f0c840;border-radius:6px;padding:4px 10px;font:bold 11px monospace;text-decoration:none;cursor:pointer;touch-action:manipulation}
 #shop-nudge button{color:#ccc;border-color:#667}
 @media (orientation:landscape) and (max-height:540px){#shop-nudge{font-size:10px;padding:4px 7px;gap:3px}#shop-nudge a,#shop-nudge button{padding:3px 9px;font-size:10px}}
+
+/* phone landscape fill: the 256x240 playfield keeps its shape (pixel art, no stretching), so the empty gutters beside it get a soft,
+   blurred glow of the live game picture instead of flat black, and the stick + JUMP are larger so thumbs have room. */
+#bg{display:none;position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;background:#0b0b1c 0 0/100% 100% no-repeat;filter:blur(14px) saturate(1.25) brightness(.78);transform:scale(1.2)}
+@media (orientation:landscape) and (max-height:540px) and ((pointer:coarse) or (hover:none)){
+  html:not(.notouch) #bg{display:block}
+  html:not(.notouch) body{background:#0b0b1c}
+  #stick{width:140px;height:140px;margin:0 0 14px 14px}
+  .big{width:112px;height:112px;margin-right:30px;margin-bottom:20px}
+  .btn::after{font-size:15px}
+}
+html.reduced-fx #bg{display:none!important}
+/* readable settings + help text */
+#settings small{color:#d4d8ec;font-size:12px;line-height:1.35}
+#settings kbd{color:#b8bcd4}

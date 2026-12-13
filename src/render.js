@@ -259,7 +259,7 @@ export function drawTitle(c, t, lb, describeFn, fmt, lk = {}, touch = false, x =
   // daily event (Sydney date): Bones bonus + look of the day
   const ev = x.event;
   if (ev) { R(c, 14, 112, W - 28, 20, '#000b'); R(c, 14, 112, W - 28, 1, '#f0c840');
-    text(c, `TODAY: ${ev.name}`, W / 2, 114, '#f0c840', 'center', 7); text(c, ev.blurb.toUpperCase(), W / 2, 123, '#ddd', 'center', 6); }
+    text(c, `TODAY: ${ev.name}`, W / 2, 114, '#f0c840', 'center', 7); text(c, ev.blurb.toUpperCase(), W / 2, 123, '#f0f0f8', 'center', 7); }
   else text(c, 'A grumpy cat stole the pup!', W / 2, 118, '#ddd', 'center', 7);
   // rotating board panel: this device's top rescuers + real activity (prize board today / recent local rescues) or 'BE THE FIRST TODAY'
   const panels = [];
@@ -269,12 +269,12 @@ export function drawTitle(c, t, lb, describeFn, fmt, lk = {}, touch = false, x =
   const pi = x.feedPage != null && panels.findIndex(p => p.id === x.feedPage) >= 0 ? panels.findIndex(p => p.id === x.feedPage) : ((Math.floor(t / 6) % panels.length) + panels.length) % panels.length || 0, P = panels[pi] || panels[0];
   text(c, P.title, W / 2, 134, '#5ad0d8', 'center', 7);
   if (panels.length > 1) for (let i = 0; i < panels.length; i++) R(c, W / 2 - panels.length * 3 + i * 6, 142, 3, 1, i === pi ? '#5ad0d8' : '#444');
-  if (!P.rows.length) text(c, P.empty || '', W / 2, 152, P.id === 'empty' ? '#7ae07a' : '#777', 'center', 7);
+  if (!P.rows.length) text(c, P.empty || '', W / 2, 152, P.id === 'empty' ? '#7ae07a' : '#c8c8d4', 'center', 7);
   P.rows.slice(0, 5).forEach((r, i) => text(c, r, P.id === 'local' ? 34 : W / 2, 146 + i * 10, i ? '#ccc' : '#f0c840', P.id === 'local' ? 'left' : 'center', 7));
   if (x.pad) { padMenu(c, ['START', 'SETTINGS'], x.pad.i, 200); padHint(c, x.pad.brand, [['a', 'SELECT'], ['y', 'SETTINGS'], ['start', 'START']], 215); }
   else if (Math.floor(t * 2) % 2 === 0) text(c, 'PRESS ENTER / TAP START', W / 2, 202, '#fff', 'center');
-  if (!x.pad) text(c, touch ? `TAP JUMP TO START  ${touch === 'joy' ? 'STICK' : 'D-PAD'} move  JUMP jump` : 'ARROWS/WASD move  SPACE jump  P pause', W / 2, 216, '#888', 'center', 6);
-  text(c, x.bones != null ? `an original Inu rescue   BONES ${x.bones}` : 'an original Inu platform rescue', W / 2, 228, x.bones != null ? '#bbb' : '#555', 'center', 6);
+  if (!x.pad) text(c, touch ? `TAP JUMP TO START  ${touch === 'joy' ? 'JOYSTICK' : 'ARROWS'} move  JUMP jump` : 'ARROWS/WASD move  SPACE jump  P pause', W / 2, 215, '#e8e8f0', 'center', 7);
+  text(c, x.bones != null ? `an original Inu rescue   BONES ${x.bones}` : 'an original Inu platform rescue', W / 2, 227, x.bones != null ? '#d8d8e4' : '#b4b4c4', 'center', 7);
 }
 
 let lastAnim = null, stillFrames = 99; export let heroFrame = 0;

@@ -9,7 +9,7 @@ const ov = (a, c) => a.x < c.x + c.w - 0.5 && c.x < a.x + a.w - 0.5 && a.y < c.y
 let checks = 0;
 for (const [w, h] of SIZES) for (const joy of [false, true]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  const p = await ctx.newPage(); await p.addInitScript(j => { if (j) localStorage.setItem('inu-rescue.settings', '{"joystick":true}'); }, joy);
+  const p = await ctx.newPage(); await p.addInitScript(j => { localStorage.setItem('inu-rescue.settings', j ? '{"joystick":true}' : '{"joystick":false}'); }, joy); // joystick is the default now: pin the arrow-button runs
   await p.goto(URL + '?stage=1'); await p.waitForTimeout(3500); // let the shared wallet pill + home button mount
   for (const scene of ['title', 'game']) {
     if (scene === 'game') { await p.tap('[data-k=jump]'); await p.waitForTimeout(1500); }

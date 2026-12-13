@@ -1,11 +1,12 @@
 // Player settings (pure; no DOM). Stored in localStorage under 'inu-rescue.settings', which the kibble-pay wallet cloud save
 // already syncs (mountWallet keys include the 'inu-rescue.' prefix), so it rides along as one extra key in the same save map.
 export const SETTINGS_KEY = 'inu-rescue.settings';
-// joystick OFF: the classic D-pad stays the default layout. Sound defaults match the old behaviour (on, full volume).
-export const DEFAULTS = Object.freeze({ joystick: false, muted: false, volume: 100 });
+// Touch controls default to the virtual joystick (the arrow buttons stay available: untick Joystick controls in Settings).
+// A joystick choice the player already saved (true OR false) is kept as is. Sound defaults match the old behaviour (on, full volume).
+export const DEFAULTS = Object.freeze({ joystick: true, muted: false, volume: 100 });
 const vol = v => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(0, Math.min(100, Math.round(+v))) : DEFAULTS.volume);
 export function loadSettings(storage) {
-  try { const s = JSON.parse(storage?.getItem(SETTINGS_KEY) || '{}'); return { ...DEFAULTS, joystick: s?.joystick === true, muted: s?.muted === true, volume: vol(s?.volume ?? DEFAULTS.volume) }; }
+  try { const s = JSON.parse(storage?.getItem(SETTINGS_KEY) || '{}'); return { ...DEFAULTS, joystick: typeof s?.joystick === 'boolean' ? s.joystick : DEFAULTS.joystick, muted: s?.muted === true, volume: vol(s?.volume ?? DEFAULTS.volume) }; }
   catch { return { ...DEFAULTS }; }
 }
 export function saveSettings(storage, s) {

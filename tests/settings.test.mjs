@@ -1,9 +1,11 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { SETTINGS_KEY, DEFAULTS, loadSettings, saveSettings, stickToKeys, knobOffset } from '../src/settings.js';
 const mem = (init = {}) => ({ s: { ...init }, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = String(v); } });
-test('joystick setting is OFF by default (missing, empty, corrupt or non-boolean storage)', () => {
-  assert.equal(DEFAULTS.joystick, false);
-  for (const st of [mem(), mem({ [SETTINGS_KEY]: '' }), mem({ [SETTINGS_KEY]: '{oops' }), mem({ [SETTINGS_KEY]: '{"joystick":"yes"}' }), null]) assert.equal(loadSettings(st).joystick, false);
+test('joystick is ON by default for touch (missing, empty, corrupt or non-boolean storage); a saved choice is kept', () => {
+  assert.equal(DEFAULTS.joystick, true);
+  for (const st of [mem(), mem({ [SETTINGS_KEY]: '' }), mem({ [SETTINGS_KEY]: '{oops' }), mem({ [SETTINGS_KEY]: '{"joystick":"yes"}' }), mem({ [SETTINGS_KEY]: '{"muted":true}' }), null]) assert.equal(loadSettings(st).joystick, true);
+  assert.equal(loadSettings(mem({ [SETTINGS_KEY]: '{"joystick":false}' })).joystick, false, 'a saved arrow-button choice is preserved');
+  assert.equal(loadSettings(mem({ [SETTINGS_KEY]: '{"joystick":true}' })).joystick, true);
 });
 test('joystick setting persists in the cloud-synced key and keeps other fields', () => {
   assert.ok(SETTINGS_KEY.startsWith('inu-rescue.'), 'covered by the wallet cloud-save key prefix');

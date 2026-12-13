@@ -4,7 +4,7 @@ const URL = process.env.URL || 'http://localhost:8137/';
 const browser = await chromium.launch(); let fail = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
 const inter = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 for (const [name, tag] of [['iPhone 13 landscape', 'iphone'], ['Pixel 7 landscape', 'pixel']]) {
-  const dev = devices[name]; const ctx = await browser.newContext({ ...dev }); const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p);
+  const dev = devices[name]; const ctx = await browser.newContext({ ...dev }); const p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('inu-rescue.settings', '{"joystick":false}')); const cdp = await ctx.newCDPSession(p);
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(URL + '?stage=1'); await p.waitForTimeout(400);
   const box = k => p.locator(`[data-k="${k}"]`).boundingBox();
