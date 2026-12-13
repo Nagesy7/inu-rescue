@@ -17,3 +17,9 @@ Original single-screen Inu platform rescue: a Shiba Inu frees caged pups from a 
 - **Classic Run stays World 1 only** (`CLASSIC_STAGES = 4`) so leaderboard/prize-board stage numbers mean exactly what they did before. World 2 is unranked stage play with no Bones.
 - Saves: `inu-rescue.progress` stays v1. Old 4-stage saves are padded to 8 slots with nothing lost.
 - Tests: `tests/world2.test.mjs` (bot clears, boss, classic wrap, migration), `scripts/worldmap.mjs` (World 2 unlock/tabs/boss), `scripts/world2-shots.mjs` (screenshots).
+
+## World 3: Night Market (Phase 2)
+- Third map tab, which opens after beating ADMIRAL HISS. Stages: LANTERN ROW, AWNING HOP, CRATE STACKS and the boss BARON SNATCHPAW. It's a night market of stall counters, striped awnings, crate stacks and lantern lines. The layouts are mirror-image remixes of proven Boardwalk and Rooftop routes, with faster throws. Pars are 40/40/40/45s.
+- Boss: Baron Snatchpaw is an original stall-raiding cat in a tall purple top hat, monocle and cape. Strike the 3 market gongs, one glowing at a time. Each gong takes 1 HP and stuns him ("RATTLED!"). He throws tins from phase 1 and gets quicker each phase (2.2s, then 1.75s, then 1.4s). A red "!" warns before every throw.
+- Unranked stage play: stars only, no Bones. Classic Run still loops World 1 only. Saves stay v1 and pad to 12 slots.
+- Tests: `tests/world3.test.mjs`, World 3 checks in `scripts/worldmap.mjs`, screenshots via `scripts/world3-shots.mjs`.

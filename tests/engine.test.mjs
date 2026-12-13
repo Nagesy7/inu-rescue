@@ -152,7 +152,7 @@ test('leaderboard names up to 8 characters', async () => {
 test('IP: original stage names and structure (no classic arcade stages/rivets/girders)', () => {
   const names = E.STAGES.map(s => s.name);
   for (const b of ['GIRDERS', 'CONVEYORS', 'ELEVATORS', 'RIVETS', 'SCAFFOLD', 'KIBBLE WORKS', 'DUMBWAITERS', 'PEG TOWER']) assert.ok(!names.includes(b), b);
-  assert.deepEqual(names, ['TREEHOUSE CLIMB', 'ROOFTOP CHASE', 'DELIVERY RUN', 'DOG PARK', 'BOARDWALK', 'PIER PILINGS', 'FERRY HOP', 'ADMIRAL HISS']);
+  assert.deepEqual(names, ['TREEHOUSE CLIMB', 'ROOFTOP CHASE', 'DELIVERY RUN', 'DOG PARK', 'BOARDWALK', 'PIER PILINGS', 'FERRY HOP', 'ADMIRAL HISS', 'LANTERN ROW', 'AWNING HOP', 'CRATE STACKS', 'BARON SNATCHPAW']);
   for (const S of E.STAGES) { assert.ok(!('rivets' in S) && !('bowl' in S)); assert.ok(S.perches.length >= 3, 'roaming villain'); }
   assert.equal(LB.LB_KEY, 'inu-rescue.leaderboard.v2');
 });

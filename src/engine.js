@@ -89,11 +89,28 @@ export const STAGES = [
     start: {x:20,p:0}, pups: [{x:128,p:6}], exit: null, bells: [{x:236,p:2},{x:14,p:4},{x:240,p:5}],
     perches: [{x:90,p:6},{x:128,p:6},{x:166,p:6}], movers: [], fleaSpots: [] },
 ];
+// ---- World 3: NIGHT MARKET (Phase 2). Stage play only. Layouts are mirror-image remixes of proven routes (bot-verified), dressed as
+// market stalls, lantern lines, awnings and crate stacks at night, with faster throws. Boss: BARON SNATCHPAW (original villain).
+const mx = o => o && { ...o, ...(o.x != null ? { x: 256 - o.x } : {}) };
+function mirror(S, extra) {
+  return { ...S, plats: S.plats.map(p => ({ ...p, x1: 256 - p.x2, x2: 256 - p.x1, y1: p.y2, y2: p.y1 })), ladders: S.ladders.map(mx), hammers: S.hammers.map(mx),
+    toys: S.toys.map(mx), start: mx(S.start), checkpoint: mx(S.checkpoint), pups: S.pups.map(mx), exit: mx(S.exit), perches: S.perches.map(mx),
+    ...(S.bells ? { bells: S.bells.map(mx) } : {}), movers: [], fleaSpots: [], theme: 'market', world: 3, night: true, ...extra };
+}
+STAGES.push(
+  mirror(STAGES[4], { name: 'LANTERN ROW', hazards: ['yarn', 'tin'], spawn: 2.0, mirrorOf: 4 }),
+  mirror(STAGES[5], { name: 'AWNING HOP', hazards: ['tin', 'yarn'], spawn: 2.2, mirrorOf: 5 }),
+  mirror(STAGES[1], { name: 'CRATE STACKS', hazards: ['tin', 'yarn'], spawn: 1.8, mirrorOf: 1 }),
+  // boss: strike the three market gongs (one glows at a time) to rattle BARON SNATCHPAW, the top-hatted stall-raiding cat. Same tells as
+  // Admiral Hiss ('!' before every throw, stun after each gong) but tins from the start and quicker phases.
+  mirror(STAGES[7], { name: 'BARON SNATCHPAW', boss: true, hazards: ['yarn', 'tin'], spawn: 2.2, mirrorOf: 7, hitText: 'BONG!',
+    phases: [{ spawn: 2.2, hazards: ['yarn', 'tin'] }, { spawn: 1.75, hazards: ['yarn', 'tin'] }, { spawn: 1.4, hazards: ['tin', 'yarn'] }] }),
+);
 export const CLASSIC_STAGES = 4; // Classic Run loops World 1 only (unchanged leaderboard / prize-board meaning of 'stage N')
 export const BOSS_PHASES = [{ spawn: 2.4, hazards: ['yarn'] }, { spawn: 1.9, hazards: ['yarn', 'tin'] }, { spawn: 1.45, hazards: ['yarn', 'tin'] }];
 export const BOSS_STUN = 1.6;
 export const isBoss = g => !!g.S.boss;
-export const bossPhase = g => BOSS_PHASES[Math.max(0, Math.min(2, (g.S.bells?.length || 3) - g.bossHp))];
+export const bossPhase = g => (g.S.phases || BOSS_PHASES)[Math.max(0, Math.min(2, (g.S.bells?.length || 3) - g.bossHp))];
 export function surfaceY(pl, x) { return pl.x2 === pl.x1 ? pl.y1 : pl.y1 + (pl.y2 - pl.y1) * (x - pl.x1) / (pl.x2 - pl.x1); }
 export function ladderEnds(g, L) { return { top: surfaceY(g.plats[L.top], L.x), bot: surfaceY(g.plats[L.bot], L.x) }; }
 
@@ -372,7 +389,7 @@ function collisions(g) {
 export function ringBell(g, i) {
   const b = g.bells[i]; if (!b || b.rung || g.mode !== 'play') return;
   b.rung = true; g.bellsRung[i] = true; g.bossHp = Math.max(0, g.bossHp - 1); g.events.push('bosshit');
-  addScore(g, 1000, b.x, b.y - 20); g.popups.push({ x: g.cat.x, y: g.cat.y - 40, text: 'SPLOSH!', t: 1.4 });
+  addScore(g, 1000, b.x, b.y - 20); g.popups.push({ x: g.cat.x, y: g.cat.y - 40, text: g.S.hitText || 'SPLOSH!', t: 1.4 });
   g.hazards = []; g.stun = BOSS_STUN; g.spawnT = BOSS_STUN + 1; g.cat.hop = null;
   if (g.bossHp <= 0) clearStage(g);
 }
@@ -404,7 +421,7 @@ export function step(g, inp = {}) {
     return;
   }
   if (g.mode === 'clear') {
-    g.timer -= DT; if (g.timer <= 0) { const w1 = g.stage < CLASSIC_STAGES; g.stage++; if (w1 && g.stage >= CLASSIC_STAGES) { g.stage = 0; g.loop++; } else if (g.stage >= STAGES.length) { g.stage = CLASSIC_STAGES; g.loop++; } loadStage(g); g.mode = 'intro'; g.timer = 1.5; }
+    g.timer -= DT; if (g.timer <= 0) { const w1 = g.stage < CLASSIC_STAGES; g.stage++; if (w1 && g.stage >= CLASSIC_STAGES) { g.stage = 0; g.loop++; } else if (g.stage >= STAGES.length || STAGES[g.stage].world !== STAGES[g.stage - 1].world) { g.stage = STAGES.findIndex(s => s.world === STAGES[g.stage - 1].world); g.loop++; } loadStage(g); g.mode = 'intro'; g.timer = 1.5; }
     return;
   }
   if (g.mode !== 'play') return;

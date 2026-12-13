@@ -7,14 +7,14 @@ export const PROG_KEY = 'inu-rescue.progress';
 export const PROG_V = 1;
 export const STAGE_COUNT = STAGES.length;
 // time star: clear the stage (including any retries) within this par. Calibrated against the route bot (best 14s / 22s / 38s / 10s).
-export const PAR_MS = [30000, 40000, 60000, 35000, 40000, 40000, 70000, 45000]; // World 2 (Boardwalk) pars from bot playthroughs (best 26s / 23s / 45s / 25s)
+export const PAR_MS = [30000, 40000, 60000, 35000, 40000, 40000, 70000, 45000, 40000, 40000, 40000, 45000]; // World 2 (Boardwalk) pars from bot playthroughs (best 26s / 23s / 45s / 25s); World 3 (Night Market) best 26s / 23s / 22s / 25s
 export const STAR_LABELS = ['ALL PUPS', 'NO HITS', 'TIME'];
-// Plan: three worlds of 4 stages. Neighbourhood (1) and Boardwalk (2, ends with the ADMIRAL HISS boss) are built; Night Market is a locked placeholder.
-// v1 saves made before World 2 have 4-entry arrays: normalize() pads them to the new stage count, so no version bump is needed.
+// Three worlds of 4 stages: Neighbourhood (1), Boardwalk (2, ends with the ADMIRAL HISS boss), Night Market (3, ends with BARON SNATCHPAW).
+// v1 saves made before World 2/3 have 4- or 8-entry arrays: normalize() pads them to the new stage count, so no version bump is needed.
 export const WORLDS = [
   { id: 'neighbourhood', name: 'NEIGHBOURHOOD', open: true, stages: [0, 1, 2, 3] },
   { id: 'boardwalk', name: 'BOARDWALK', open: true, stages: [4, 5, 6, 7] },
-  { id: 'night-market', name: 'NIGHT MARKET', open: false, stages: [] },
+  { id: 'night-market', name: 'NIGHT MARKET', open: true, stages: [8, 9, 10, 11] },
 ];
 export const blankProgress = () => ({ v: PROG_V, unlocked: 1, stars: STAGES.map(() => [false, false, false]), best: STAGES.map(() => null), clears: STAGES.map(() => 0) });
 const int = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, Math.floor(+v))) : d);
@@ -54,5 +54,5 @@ export function recordClear(p, stage, run = {}) {
 }
 export const starCount = p => p.stars.reduce((n, s) => n + s.filter(Boolean).length, 0);
 export const isUnlocked = (p, s) => s >= 0 && s < p.unlocked;
-export const stageLabel = s => (s < 4 ? 'STAGE ' + (s + 1) : s === 7 ? 'BOSS' : 'BOARDWALK ' + (s - 3));
-export const worldOf = s => (s >= 4 ? 2 : 1);
+export const stageLabel = s => (s < 4 ? 'STAGE ' + (s + 1) : s === 7 || s === 11 ? 'BOSS' : (s < 8 ? 'BOARDWALK ' : 'MARKET ') + ((s % 4) + 1));
+export const worldOf = s => (s >= 8 ? 3 : s >= 4 ? 2 : 1);

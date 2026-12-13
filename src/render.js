@@ -44,6 +44,10 @@ function drawPlat(c, pl, th, t, ti = 0, theme = 'tree') {
     R(c, x, y, w, 4, '#8a7a90'); R(c, x, y, w, 1, '#c8b8d0'); R(c, x - 1, y + 3, w + 2, 1, '#4a3a58');
   } else if (theme === 'truck') {
     R(c, x, y + 4, w, Math.min(H - y, 40), '#3a3a44'); R(c, x, y, w, 4, '#9a9aa8'); for (let i = 0; i < w; i += 8) R(c, x + i, y + 1, 4, 2, '#f0c840');
+  } else if (theme === 'market') { // stall counters and crate stacks with a striped awning lip
+    for (let i = 2; i < w - 10; i += 18) { R(c, x + i, y + 5, 12, Math.min(H - y - 5, 10), '#6a4428'); R(c, x + i, y + 5, 12, 1, '#a8703a'); R(c, x + i + 5, y + 5, 1, Math.min(H - y - 5, 10), '#4a2e1c'); }
+    for (let i = 0; i < w; i += 8) R(c, x + i, y, Math.min(8, w - i), 4, (i / 8 | 0) % 2 ? '#f0e0c0' : '#c83a3a');
+    R(c, x, y, w, 1, '#fff4d0'); R(c, x, y + 4, w, 1, '#3a1a1a');
   } else if (theme === 'pier') { // weathered boardwalk planks on pilings
     for (let i = 3; i < w - 2; i += 28) { R(c, x + i, y + 4, 3, Math.min(H - y, 70), '#4a2e1c'); R(c, x + i, y + 4, 1, Math.min(H - y, 70), '#6a4a2e'); }
     R(c, x, y, w, 5, '#b07a48'); R(c, x, y, w, 1, '#e0b070'); R(c, x, y + 4, w, 1, '#5a3a22');
@@ -55,7 +59,7 @@ function drawPlat(c, pl, th, t, ti = 0, theme = 'tree') {
 function drawBackdrop(c, g, t) {
   const th = g.S.theme;
   if (th === 'roof' && frame(c, 'background', 0, W, H, 0, 0)) return;
-  const sky = { tree: ['#1a2a4a', '#3a5a6a'], roof: ['#0c0c1e', '#1a1a3a'], truck: ['#140c24', '#3a1a3a'], park: ['#2a3a6a', '#e08a5a'], pier: g.S.night ? ['#0c1030', '#3a2a5a'] : ['#3a3a7a', '#f0a070'] }[th];
+  const sky = { tree: ['#1a2a4a', '#3a5a6a'], roof: ['#0c0c1e', '#1a1a3a'], truck: ['#140c24', '#3a1a3a'], park: ['#2a3a6a', '#e08a5a'], pier: g.S.night ? ['#0c1030', '#3a2a5a'] : ['#3a3a7a', '#f0a070'], market: ['#08061c', '#2c1640'] }[th];
   const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, sky[0]); gr.addColorStop(1, sky[1]); c.fillStyle = gr; c.fillRect(0, 0, W, H);
   for (let i = 0; i < 24; i++) R(c, (i * 97) % W, 20 + (i * 53) % 90, 1, 1, '#ffffff44');
   if (th === 'tree') {
@@ -72,6 +76,14 @@ function drawBackdrop(c, g, t) {
     R(c, 120, 39, 14, 1, '#b2864f'); R(c, 133, 30, 1, 10, '#b2864f'); R(c, 127, 31, 1, 8, '#b2864f'); }
   if (th === 'truck') { R(c, 0, 226, W, 14, '#22222a'); for (let x = (-t * 40) % 24; x < W; x += 24) R(c, x, 232, 12, 2, '#f0f0f0');
     for (let i = 0; i < 6; i++) R(c, 10 + i * 44, 30, 30, 70, '#24183a'); }
+  if (th === 'market') { // night market: moon, far stall rooftops with lit windows, swaying lantern lines, stall awnings at street level
+    c.fillStyle = '#f4ecc8'; c.beginPath(); c.arc(40, 44, 8, 0, 7); c.fill(); R(c, 37, 41, 3, 2, '#d8cfa8');
+    for (let i = 0; i < 24; i++) R(c, (i * 89 + 31) % W, 22 + (i * 41) % 50, 1, 1, i % 3 ? '#ffffff55' : '#ffffffaa');
+    for (let x = 0; x < W; x += 22) { const h = 26 + ((x * 13) % 30); R(c, x, 200 - h, 20, h, '#1a1030'); R(c, x + 2, 196 - h, 16, 4, '#24163e'); if ((x / 22) % 3 !== 1) R(c, x + 7, 206 - h, 5, 4, '#f0a04088'); }
+    for (const [ly, amp] of [[34, 6], [60, 5]]) { for (let x = 0; x < W; x += 4) R(c, x, ly + Math.round(Math.sin(x / 40) * amp), 4, 1, '#4a3a2a');
+      for (let x = 10; x < W; x += 26) { const yy = ly + Math.round(Math.sin(x / 40) * amp) + 1, sw = Math.round(Math.sin(t * 2 + x) * 1), col = ['#a83a2e', '#b8782e', '#b8a048', '#3a8a8a'][(x / 26 | 0) % 4];
+        R(c, x - 3 + sw, yy + 1, 7, 6, col); R(c, x - 2 + sw, yy + 2, 5, 1, '#fff6'); R(c, x - 1 + sw, yy + 7, 3, 1, '#4a3a2a'); c.fillStyle = col + '18'; c.beginPath(); c.arc(x + sw, yy + 4, 8, 0, 7); c.fill(); } }
+    R(c, 0, 200, W, H - 200, '#1c1426'); for (let x = 0; x < W; x += 32) { for (let k = 0; k < 4; k++) R(c, x + k * 8, 200, 8, 6, k % 2 ? '#f0e0c0' : ['#c83a3a', '#3a8a5a', '#3a5ac8', '#c88a2a'][(x / 32 | 0) % 4]); } }
   if (th === 'pier') { // boardwalk: sun (or moon) on the sea, a far-off big wheel, bunting, rolling sea under the pier
     c.fillStyle = g.S.night ? '#f4ecc8' : '#ffd890'; c.beginPath(); c.arc(60, 150, g.S.night ? 9 : 16, 0, 7); c.fill();
     c.strokeStyle = g.S.night ? '#4a3a6a' : '#8a5a7a'; c.lineWidth = 1; c.beginPath(); c.arc(214, 104, 30, 0, 7); c.stroke();
@@ -201,9 +213,9 @@ export function drawGame(c, g, opts = {}) {
   for (const to of g.toys) if (!to.taken) { const s = SPR[to.k]; drawSprite(c, s, to.x - 3, to.y - s.length - 1); }
   // caged pups + exit van
   g.pups.forEach((q, i) => drawPup(c, g, q, t, i)); drawExit(c, g, t);
-  for (const [i, b] of (g.bells || []).entries()) drawBell(c, b, !b.rung && i === g.bells.findIndex(q => !q.rung), t);
+  for (const [i, b] of (g.bells || []).entries()) drawBell(c, b, !b.rung && i === g.bells.findIndex(q => !q.rung), t, g.S.theme);
   drawCat(c, g.cat, g.cat.throwT > 0 || !!g.cat.hop || (g.S.boss && g.spawnT < 0.5 && !(g.stun > 0)), t, g.cat.fallen);
-  if (g.S.boss) drawAdmiral(c, g, t);
+  if (g.S.boss) (g.S.theme === 'market' ? drawBaron : drawAdmiral)(c, g, t);
   for (const b of g.hazards) drawHazard(c, b);
   for (const f of g.fleas) { const hop = Math.floor(f.t * 8) % 2; drawSprite(c, SPR.flea, f.x - 3, f.y - 6 - hop);
     if (Math.floor(f.t * 12) % 2) R(c, f.x + (hop ? 3 : -4), f.y - 8, 1, 1, '#f0f070'); }
@@ -238,11 +250,11 @@ export function drawGame(c, g, opts = {}) {
   text(c, `HI ${String(Math.max(opts.hi || 0, g.score)).padStart(6, '0')}`, 92, 2, '#fff');
   text(c, `TREATS ${g.bonus}`, 253, 2, '#5ad0d8', 'right');
   for (let i = 0; i < Math.max(0, g.lives - 1) && i < 5; i++) { R(c, 4 + i * 8, 16, 5, 4, '#d9893b'); R(c, 4 + i * 8, 15, 1, 1, '#d9893b'); R(c, 8 + i * 8, 15, 1, 1, '#d9893b'); }
-  text(c, g.stage >= 4 ? `W2-${g.stage - 3} ${STAGES[g.stage].name}` : `L${g.loop + 1}-${g.stage + 1} ${STAGES[g.stage].name}`, 253, 15, '#aaa', 'right', 6);
-  if (g.S.boss) { text(c, 'HISS', 92, 15, '#e05a6a', 'left', 6); for (let i = 0; i < (g.bells?.length || 3); i++) R(c, 112 + i * 7, 16, 5, 5, i < g.bossHp ? '#e05a6a' : '#3a3a48'); }
+  text(c, g.stage >= 4 ? `W${g.S.world}-${(g.stage % 4) + 1} ${STAGES[g.stage].name}` : `L${g.loop + 1}-${g.stage + 1} ${STAGES[g.stage].name}`, 253, 15, '#aaa', 'right', 6);
+  if (g.S.boss) { text(c, g.S.theme === 'market' ? 'BARON' : 'HISS', 88, 15, '#e05a6a', 'left', 6); for (let i = 0; i < (g.bells?.length || 3); i++) R(c, 112 + i * 7, 16, 5, 5, i < g.bossHp ? '#e05a6a' : '#3a3a48'); }
   text(c, `PUPS ${g.pups.filter(q => q.freed).length}/${g.pups.length}`, 48, 15, '#f8a0c0', 'left', 6);
-  if (g.mode === 'intro') { text(c, g.S.boss ? 'BOSS: ADMIRAL HISS' : g.stage >= 4 ? `BOARDWALK ${g.stage - 3}` : `STAGE ${g.loop * 4 + g.stage + 1}`, W / 2, 100, '#fff', 'center', 12); text(c, g.S.boss ? 'RING THE 3 BELLS TO SOAK HIM! WATCH FOR !' : g.S.final ? 'OPEN ALL 3 KENNELS!' : 'FREE THE PUP, THEN REACH THE VAN!', W / 2, 116, '#f0c840', 'center', 7); if (opts.practice) text(c, 'STAGE PLAY - PRACTICE, NOT RANKED', W / 2, 128, '#8ad0f0', 'center', 6); }
-  if (g.mode === 'clear') { text(c, g.S.boss ? 'ADMIRAL HISS SOAKED!' : 'STAGE CLEAR!', W / 2, 100, '#7ae07a', 'center', g.S.boss ? 11 : 14); text(c, `PUPS SAVED: ${g.saved || 1}`, W / 2, 118, '#ff8aa0', 'center', 8); }
+  if (g.mode === 'intro') { text(c, g.S.boss ? 'BOSS: ' + g.S.name : g.stage >= 4 ? `${g.S.world === 3 ? 'MARKET' : 'BOARDWALK'} ${(g.stage % 4) + 1}` : `STAGE ${g.loop * 4 + g.stage + 1}`, W / 2, 100, '#fff', 'center', 12); text(c, g.S.boss ? (g.S.theme === 'market' ? 'STRIKE THE 3 GONGS TO RATTLE HIM! WATCH FOR !' : 'RING THE 3 BELLS TO SOAK HIM! WATCH FOR !') : g.S.final ? 'OPEN ALL 3 KENNELS!' : 'FREE THE PUP, THEN REACH THE VAN!', W / 2, 116, '#f0c840', 'center', 7); if (opts.practice) text(c, 'STAGE PLAY - PRACTICE, NOT RANKED', W / 2, 128, '#8ad0f0', 'center', 6); }
+  if (g.mode === 'clear') { text(c, g.S.boss ? (g.S.theme === 'market' ? 'BARON SNATCHPAW RATTLED!' : 'ADMIRAL HISS SOAKED!') : 'STAGE CLEAR!', W / 2, 100, '#7ae07a', 'center', g.S.boss ? 11 : 14); text(c, `PUPS SAVED: ${g.saved || 1}`, W / 2, 118, '#ff8aa0', 'center', 8); }
   if (opts.tut) drawTutorial(c, g, opts.tut, t, !!opts.touch);
   if (opts.paused) { const pm = opts.pad; R(c, 0, 0, W, H, '#0008'); R(c, 32, 80, W - 64, 64, '#000d');
     text(c, opts.paused === 'pad' ? (pm ? 'CONTROLLER BACK' : 'CONTROLLER OFF') : 'PAUSED', W / 2, 86, opts.paused === 'pad' ? '#f0c840' : '#fff', 'center', opts.paused === 'pad' ? 12 : 16);
@@ -258,7 +270,21 @@ function drawAdmiral(c, g, t) {
   if (g.stun > 0) { for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; R(c, x + Math.cos(a) * 14, y - 46 + Math.sin(a) * 3, 3, 3, '#a8dcf8'); } text(c, 'SOAKED!', x, y - 56, '#a8dcf8', 'center', 6); }
   else if (g.mode === 'play' && g.spawnT < 0.5) { R(c, x + 18, y - 44, 7, 10, '#ff4a4a'); R(c, x + 20, y - 42, 3, 5, '#fff'); R(c, x + 20, y - 36, 3, 1, '#fff'); }
 }
-function drawBell(c, b, lit, t) {
+// ---- World 3 boss: BARON SNATCHPAW (original villain: a stall-raiding cat in a tall purple top hat, monocle and cape). Same '!' tell as Hiss.
+function drawBaron(c, g, t) {
+  const cat = g.cat, x = Math.round(cat.x), y = Math.round(cat.y) + (cat.fallen ? 40 : 0);
+  R(c, x - 8, y - 52, 16, 14, '#3a1a5a'); R(c, x - 8, y - 42, 16, 2, '#f0c840'); R(c, x - 13, y - 38, 26, 3, '#3a1a5a'); // top hat + gold band
+  R(c, x + 3, y - 31, 6, 6, '#f0f0f8'); R(c, x + 4, y - 30, 4, 4, '#8ad0f0'); R(c, x + 9, y - 28, 1, 8, '#f0c840'); // monocle + chain
+  R(c, x - 14, y - 14, 4, 14, '#6a1a3a'); R(c, x + 10, y - 14, 4, 14, '#6a1a3a'); R(c, x - 12, y - 15, 24, 2, '#f0c840'); // cape + clasp
+  if (g.stun > 0) { for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; R(c, x + Math.cos(a) * 14, y - 58 + Math.sin(a) * 3, 3, 3, '#f0d060'); } text(c, 'RATTLED!', x, y - 66, '#f0d060', 'center', 6); }
+  else if (g.mode === 'play' && g.spawnT < 0.5) { R(c, x + 18, y - 44, 7, 10, '#ff4a4a'); R(c, x + 20, y - 42, 3, 5, '#fff'); R(c, x + 20, y - 36, 3, 1, '#fff'); }
+}
+function drawBell(c, b, lit, t, theme) {
+  if (theme === 'market') { // brass market gong on a timber frame
+    const x = Math.round(b.x), y = Math.round(b.y), s = lit ? Math.round(Math.sin(t * 10)) : 0, col = b.rung ? '#6a6a7a' : '#e0a030', dk = b.rung ? '#44444e' : '#9a6a18';
+    R(c, x - 9, y - 26, 2, 26, '#5a3a22'); R(c, x + 7, y - 26, 2, 26, '#5a3a22'); R(c, x - 9, y - 27, 18, 2, '#7a4e2c');
+    c.fillStyle = col; c.beginPath(); c.arc(x + s, y - 15, 6, 0, 7); c.fill(); c.fillStyle = dk; c.beginPath(); c.arc(x + s, y - 15, 3, 0, 7); c.fill(); R(c, x - 1 + s, y - 15, 2, 1, '#fff8');
+    if (lit && Math.floor(t * 3) % 2) text(c, 'BONG!', x, y - 36, '#f0c840', 'center', 6); return; }
   const x = Math.round(b.x), y = Math.round(b.y), s = lit ? Math.round(Math.sin(t * 10) * 1) : 0;
   R(c, x - 1, y - 24, 2, 4, '#5a3a22'); R(c, x - 8, y - 25, 16, 2, '#5a3a22');
   const col = b.rung ? '#6a6a7a' : '#f0c840', dk = b.rung ? '#44444e' : '#b08a20';
@@ -356,19 +382,28 @@ function mapIcon(c, st, x, y) {
   else if (st === 4) { R(c, x - 8, y + 1, 16, 3, '#b07a48'); R(c, x - 7, y + 4, 2, 4, '#4a2e1c'); R(c, x + 5, y + 4, 2, 4, '#4a2e1c'); R(c, x - 1, y - 8, 2, 9, '#5a3a22'); R(c, x + 1, y - 8, 6, 4, '#e05a6a'); }
   else if (st === 5) { for (const px of [-6, 0, 6]) { R(c, x + px - 2, y - 2 - px / 2, 4, 10 + px / 2, '#4a2e1c'); R(c, x + px - 2, y - 2 - px / 2, 4, 1, '#b07a48'); } R(c, x - 9, y + 6, 18, 2, '#5a9ad0'); }
   else if (st === 6) { R(c, x - 8, y, 16, 4, '#e8e8f0'); R(c, x - 6, y + 4, 12, 3, '#c84a3a'); R(c, x, y - 8, 1, 8, '#5a3a22'); R(c, x + 1, y - 8, 5, 3, '#f0c840'); R(c, x - 9, y + 7, 18, 1, '#a8dcf8'); }
+  else if (st === 8) { for (const [lx, col] of [[-6, '#e04a3a'], [0, '#f0a040'], [6, '#f0d060']]) { R(c, lx + x - 2, y - 4 + Math.abs(lx) / 3, 5, 6, col); } R(c, x - 9, y - 6, 18, 1, '#5a4a3a'); R(c, x - 8, y + 4, 16, 3, '#c83a3a'); }
+  else if (st === 9) { for (let k = 0; k < 4; k++) R(c, x - 8 + k * 4, y - 6, 4, 4, k % 2 ? '#f0e0c0' : '#3a8a5a'); R(c, x - 8, y - 2, 1, 9, '#5a3a22'); R(c, x + 7, y - 2, 1, 9, '#5a3a22'); R(c, x - 6, y + 3, 12, 3, '#a8703a'); }
+  else if (st === 10) { R(c, x - 8, y, 8, 7, '#a8703a'); R(c, x, y, 8, 7, '#8a5a2e'); R(c, x - 4, y - 7, 8, 7, '#b88040'); R(c, x - 8, y + 3, 16, 1, '#5a3a22'); R(c, x - 4, y - 4, 8, 1, '#5a3a22'); }
+  else if (st === 11) { R(c, x - 7, y - 4, 14, 10, '#8a8f9e'); R(c, x - 5, y - 13, 10, 9, '#3a1a5a'); R(c, x - 8, y - 5, 16, 2, '#3a1a5a'); R(c, x - 5, y - 7, 10, 1, '#f0c840'); R(c, x - 4, y - 2, 3, 2, '#f0c840'); R(c, x + 1, y - 2, 3, 3, '#8ad0f0'); R(c, x - 3, y + 3, 6, 1, '#201818'); }
   else if (st === 7) { R(c, x - 7, y - 4, 14, 10, '#8a8f9e'); R(c, x - 8, y - 8, 16, 4, '#1a2a5a'); R(c, x - 5, y - 10, 10, 2, '#1a2a5a'); R(c, x - 1, y - 9, 2, 2, '#f0c840'); R(c, x - 4, y - 2, 3, 2, '#f0c840'); R(c, x + 1, y - 2, 3, 2, '#f0c840'); R(c, x - 3, y + 3, 6, 1, '#201818'); }
   else { R(c, x - 6, y - 2, 12, 8, '#c86a3a'); R(c, x - 7, y - 4, 14, 3, '#8a3a2a'); R(c, x - 2, y + 1, 4, 5, '#2a1a10'); R(c, x - 9, y + 6, 18, 1, '#4ab04a'); }
 }
 const fmtS = ms => (ms / 1000 < 60 ? (ms / 1000).toFixed(1) + 'S' : Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0'));
 export function drawMap(c, t, m) {
   const { prog, sel, worlds, par, labels, names } = m, world = m.world || 1, nodes = m.nodes.filter(n => (n.world || 1) === world);
-  const lab = s => (s < 4 ? 'STAGE ' + (s + 1) : s === 7 ? 'BOSS' : 'BOARDWALK ' + (s - 3));
+  const lab = s => (s < 4 ? 'STAGE ' + (s + 1) : s === 7 || s === 11 ? 'BOSS' : (s < 8 ? 'BOARDWALK ' : 'MARKET ') + ((s % 4) + 1));
   // sky, moon, far rooftops, rolling hills (Inu Verse night palette)
   const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#141c3a'); gr.addColorStop(0.55, '#2a4a5e'); gr.addColorStop(1, '#1c3a2a'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
   for (let i = 0; i < 30; i++) R(c, (i * 97 + 13) % W, 30 + (i * 53) % 40, 1, 1, i % 4 ? '#ffffff55' : '#ffffffaa');
   c.fillStyle = '#f4ecc8'; c.beginPath(); c.arc(232, 42, 9, 0, 7); c.fill(); R(c, 228, 38, 3, 2, '#d8cfa8');
   for (let x = 0; x < W; x += 18) { const h = 10 + ((x * 7) % 13); R(c, x, 64 - h, 16, h + 4, '#1e2840'); if ((x / 18) % 2) R(c, x + 5, 58 - h + 8, 3, 3, '#f0c86088'); }
-  if (world === 2) { // Boardwalk: sea, a long pier running across, far big wheel
+  if (world === 3) { // Night Market: dark plaza, rows of striped stall awnings, lantern strings overhead
+    R(c, 0, 62, W, H - 62, '#241a34'); for (let i = 0; i < 50; i++) R(c, (i * 61) % W, 66 + (i * 37) % 140, 2, 1, '#3a2c4a');
+    for (const [ry, off] of [[70, 0], [134, 14]]) for (let x = -off; x < W; x += 40) { R(c, x + 4, ry, 32, 10, '#1a1028'); for (let k = 0; k < 4; k++) R(c, x + 4 + k * 8, ry - 5, 8, 5, k % 2 ? '#f0e0c0' : ['#c83a3a', '#3a8a5a', '#3a5ac8'][((x + off) / 40 | 0) % 3]); R(c, x + 12, ry + 3, 4, 3, '#f0a04088'); }
+    for (let x = 0; x < W; x += 4) R(c, x, 60 + Math.round(Math.sin(x / 36) * 4), 4, 1, '#5a4a3a');
+    for (let x = 8; x < W; x += 24) { const yy = 61 + Math.round(Math.sin(x / 36) * 4), col = ['#e04a3a', '#f0a040', '#f0d060', '#e05a9a'][(x / 24 | 0) % 4]; R(c, x - 2, yy, 5, 5, col); c.fillStyle = col + '22'; c.beginPath(); c.arc(x, yy + 2, 7, 0, 7); c.fill(); }
+  } else if (world === 2) { // Boardwalk: sea, a long pier running across, far big wheel
     R(c, 0, 62, W, H - 62, '#1e4a7a'); for (let i = 0; i < 40; i++) { const x = ((i * 61 + t * (i % 2 ? 6 : -5)) % W + W) % W, y = 66 + (i * 37) % 140; R(c, x, y, 5, 1, '#5a9ad0'); }
     c.strokeStyle = '#3a4a7a'; c.lineWidth = 1; c.beginPath(); c.arc(30, 44, 16, 0, 7); c.stroke(); R(c, 29, 44, 2, 18, '#3a4a7a');
     for (let x = 0; x < W; x += 6) { const y = 98 + Math.round(Math.sin(x / 40) * 16); R(c, x, y, 6, 6, '#b07a48'); R(c, x, y, 6, 1, '#e0b070'); if (x % 24 === 0) R(c, x + 2, y + 6, 2, 30, '#4a2e1c'); }
@@ -392,7 +427,7 @@ export function drawMap(c, t, m) {
     c.fillStyle = open ? '#4a3122' : '#22222c'; c.beginPath(); c.arc(n.x, n.y, NODE_R, 0, 7); c.fill();
     c.fillStyle = open ? '#87552f' : '#3a3a48'; c.beginPath(); c.arc(n.x, n.y - 1, NODE_R - 2, 0, 7); c.fill();
     if (open) mapIcon(c, n.stage, n.x, n.y); else drawLock(c, n.x, n.y - 1, '#8a8a9a');
-    R(c, n.x - 6, n.y + 9, 12, 8, f ? '#f0c840' : '#10142a'); text(c, n.stage === 7 ? 'B' : String((n.stage % 4) + 1), n.x, n.y + 9, f ? '#10142a' : '#fff', 'center', 7);
+    R(c, n.x - 6, n.y + 9, 12, 8, f ? '#f0c840' : '#10142a'); text(c, n.stage === 7 || n.stage === 11 ? 'B' : String((n.stage % 4) + 1), n.x, n.y + 9, f ? '#10142a' : '#fff', 'center', 7);
     for (let k = 0; k < 3; k++) drawStar(c, n.x - 12 + k * 8, n.y + 19, prog.stars[n.stage][k]); });
   // rescuer stands on the focused node (or by the classic sign)
   const drawHero = () => { const hn = typeof sel === 'number' ? (nodes.find(n => n.stage === sel) || nodes[0]) : { x: CLASSIC_BTN.x + CLASSIC_BTN.w + 12, y: CLASSIC_BTN.y + 21 }, bob = Math.round(Math.abs(Math.sin(t * 5)) * 2);
@@ -410,8 +445,8 @@ export function drawMap(c, t, m) {
     text(c, 'STARS STILL COUNT WHEN YOU CLEAR A STAGE', 10, 179, '#c8c8d4', 'left', 6);
   } else {
     const s = sel, open = s < prog.unlocked;
-    text(c, (s === 7 ? 'BOSS  ' : lab(s) + '  ') + names[s], 10, 149, open ? '#f0c840' : '#8a8a9a', 'left', 8);
-    if (!open) { text(c, 'LOCKED: CLEAR ' + lab(s - 1) + ' TO OPEN IT', 10, 163, '#fff', 'left', 7); text(c, s >= 4 ? 'WORLD 2 OPENS WHEN WORLD 1 IS CLEARED' : 'A CLASSIC RUN THAT CLEARS IT ALSO OPENS IT', 10, 174, '#c8c8d4', 'left', 6); }
+    text(c, (s === 7 || s === 11 ? 'BOSS  ' : lab(s) + '  ') + names[s], 10, 149, open ? '#f0c840' : '#8a8a9a', 'left', 8);
+    if (!open) { text(c, 'LOCKED: CLEAR ' + lab(s - 1) + ' TO OPEN IT', 10, 163, '#fff', 'left', 7); text(c, s >= 8 ? 'WORLD 3 OPENS WHEN ADMIRAL HISS IS BEATEN' : s >= 4 ? 'WORLD 2 OPENS WHEN WORLD 1 IS CLEARED' : 'A CLASSIC RUN THAT CLEARS IT ALSO OPENS IT', 10, 174, '#c8c8d4', 'left', 6); }
     else {
       for (let k = 0; k < 3; k++) { const x = 10 + k * 80; drawStar(c, x, 161, prog.stars[s][k]); text(c, k === 2 ? 'UNDER ' + Math.round(par[s] / 1000) + 'S' : labels[k], x + 10, 162, prog.stars[s][k] ? '#f0c840' : '#c8c8d4', 'left', 6); }
       text(c, prog.best[s] ? 'BEST ' + fmtS(prog.best[s]) : 'NOT CLEARED YET', 10, 174, '#fff', 'left', 6);
@@ -428,11 +463,10 @@ export function drawMap(c, t, m) {
   // result / hint banner (stage clear, out of lives, locked)
   const bn = m.banner; if (bn && t - bn.t < (bn.kind === 'locked' ? 1.8 : 4.5)) {
     R(c, 28, 36, W - 56, bn.kind === 'clear' ? 40 : 24, '#f0c840'); R(c, 29, 37, W - 58, (bn.kind === 'clear' ? 40 : 24) - 2, '#10142af2');
-    if (bn.kind === 'clear') { text(c, bn.stage === 7 ? 'ADMIRAL HISS SOAKED!' : lab(bn.stage) + ' CLEAR!', W / 2, 40, '#7ae07a', 'center', 8);
+    if (bn.kind === 'clear') { text(c, bn.stage === 7 ? 'ADMIRAL HISS SOAKED!' : bn.stage === 11 ? 'BARON SNATCHPAW RATTLED!' : lab(bn.stage) + ' CLEAR!', W / 2, 40, '#7ae07a', 'center', 8);
       for (let k = 0; k < 3; k++) { const x = W / 2 - 34 + k * 26; drawStar(c, x, 52, bn.got[k]); if (bn.fresh[k]) text(c, 'NEW', x + 3, 61, '#f8a0c0', 'center', 5); }
-      text(c, bn.unlockedStage != null ? (bn.unlockedStage === 4 ? 'WORLD 2: BOARDWALK OPEN!' : lab(bn.unlockedStage) + ' OPEN!') : bn.stage === 7 ? 'WORLD 2 COMPLETE!' : bn.newBest ? 'NEW BEST TIME' : '', W / 2, 66, '#f0c840', 'center', 6); }
+      text(c, bn.unlockedStage != null ? (bn.unlockedStage === 4 ? 'WORLD 2: BOARDWALK OPEN!' : bn.unlockedStage === 8 ? 'WORLD 3: NIGHT MARKET OPEN!' : lab(bn.unlockedStage) + ' OPEN!') : bn.stage === 7 ? 'WORLD 2 COMPLETE!' : bn.stage === 11 ? 'NIGHT MARKET COMPLETE!' : bn.newBest ? 'NEW BEST TIME' : '', W / 2, 66, '#f0c840', 'center', 6); }
     else if (bn.kind === 'out') { text(c, 'OUT OF LIVES', W / 2, 40, '#e05a6a', 'center', 8); text(c, 'PICK A STAGE TO TRY AGAIN', W / 2, 50, '#fff', 'center', 6); }
-    else if (bn.kind === 'soon') { text(c, 'NIGHT MARKET', W / 2, 40, '#f0c840', 'center', 8); text(c, 'COMING IN A LATER UPDATE', W / 2, 50, '#fff', 'center', 6); }
     else { text(c, lab(bn.stage) + ' IS LOCKED', W / 2, 40, '#f0c840', 'center', 8); text(c, 'CLEAR ' + lab(bn.stage - 1) + ' FIRST', W / 2, 50, '#fff', 'center', 6); }
   }
 }

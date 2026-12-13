@@ -61,8 +61,7 @@ cv.addEventListener('pointerdown', () => { if (softPaused()) app.paused = false;
 cv.addEventListener('pointerdown', e => { if (app.scene !== 'map' || app.settingsOpen) return; initAudio(); const r = cv.getBoundingClientRect();
   const hit = hitMap((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height, app.map.world); if (hit === null) return; e.preventDefault();
   if (hit === 'back') return toTitle();
-  if (hit === 'tab2') { app.map.banner = { kind: 'soon', t: app.t }; return; }
-  if (hit === 'tab0' || hit === 'tab1') { app.map.sel = hit === 'tab0' ? 0 : 4; app.map.world = hit === 'tab0' ? 1 : 2; play('toy'); return; }
+  if (hit === 'tab0' || hit === 'tab1' || hit === 'tab2') { const w = +hit.slice(3); app.map.sel = w * 4; app.map.world = w + 1; play('toy'); return; }
   if (hit === app.map.sel) return mapGo(true); app.map.sel = hit; app.map.world = worldOfSel(hit, app.map.world); play('toy'); });
 // touch buttons: pad-level pointer tracking (multi-touch + sliding between buttons)
 const pad = document.getElementById('pad');

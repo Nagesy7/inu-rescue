@@ -65,7 +65,8 @@ for (const [name, dev] of Object.entries(VIEWS)) {
   await quiet(); await clearNow(); await W(300); await waitScene('map'); s = await st(); ok(s.sel === 5 && s.prog.unlocked === 6 && s.prog.stars[4][0], name + ': Boardwalk 1 clear saves stars and opens Boardwalk 2');
   await setProg(8); await p.reload(); await W(1200); await go(); s = await st(); ok(s.world === 1, name + ': map opens on World 1 by default');
   await cvTap(128, 22); s = await st(); ok(s.world === 2 && s.sel === 4, name + ': ' + (touch ? 'tap' : 'click') + ' the BOARDWALK tab switches to World 2');
-  await cvTap(212, 22); s = await st(); ok(s.banner === 'soon' && s.world === 2, name + ': Night Market tab says coming later');
+  await cvTap(212, 22); s = await st(); ok(s.world === 3 && s.sel === 8, name + ': NIGHT MARKET tab switches to World 3 (Market 1 still locked before Hiss)');
+  await go(); s = await st(); ok(s.scene === 'map' && s.banner === 'locked', name + ': Market 1 locked until Admiral Hiss is beaten');
   await cvTap(40, 22); s = await st(); ok(s.world === 1 && s.sel === 0, name + ': NEIGHBOURHOOD tab switches back'); await cvTap(128, 22);
   await cvTap(214, 112); s = await st(); ok(s.sel === 7, name + ': pick the BOSS node'); await cvTap(214, 112); s = await st();
   ok(s.scene === 'game' && s.kind === 'stage' && s.stage === 7, name + ': enter ADMIRAL HISS boss stage');
@@ -73,6 +74,19 @@ for (const [name, dev] of Object.entries(VIEWS)) {
   const hp = []; for (let i = 0; i < 3; i++) { hp.push(await p.evaluate(async i => { const g = __inu.g, b = g.bells[i]; g.hazards = []; g.player.x = b.x; g.player.y = b.y; g.player.state = 'walk'; g.player.vy = 0; await new Promise(r => setTimeout(r, 250)); return g.bossHp; }, i)); if (i < 2) await W(1800); }
   s = await st(); ok(hp.join() === '2,1,0' && (s.mode === 'clear' || s.scene === 'map'), name + ': walking onto the 3 bells soaks Admiral Hiss 3 times and defeats him (hp ' + hp.join() + ')');
   await waitScene('map'); s = await st(); ok(s.scene === 'map' && s.banner === 'clear' && s.prog.stars[7][0], name + ': boss clear saved on the map');
+  ok(s.prog.unlocked === 9 && s.sel === 8 && s.world === 3, name + ': beating Admiral Hiss opens World 3 and moves the cursor to Market 1 (sel ' + s.sel + ', world ' + s.world + ')');
+  // ---- WORLD 3: NIGHT MARKET
+  await W(400); await go(); s = await st(); ok(s.scene === 'game' && s.kind === 'stage' && s.stage === 8, name + ': enter MARKET 1 (LANTERN ROW, stage play)');
+  await waitPlay(); ok(await p.evaluate(() => __inu.g.S.theme === 'market'), name + ': Night Market stage uses the market theme');
+  await quiet(); await clearNow(); await W(300); await waitScene('map'); s = await st(); ok(s.sel === 9 && s.prog.unlocked === 10 && s.prog.stars[8][0], name + ': Market 1 clear saves stars and opens Market 2');
+  await setProg(12); await p.reload(); await W(1200); await go(); await cvTap(212, 22); s = await st(); ok(s.world === 3, name + ': Night Market tab');
+  await cvTap(214, 80); s = await st(); ok(s.sel === 11, name + ': pick the Night Market BOSS node'); await cvTap(214, 80); s = await st();
+  ok(s.scene === 'game' && s.kind === 'stage' && s.stage === 11, name + ': enter BARON SNATCHPAW boss stage');
+  await waitPlay(); await W(1500); ok(await p.evaluate(() => __inu.g.bossHp === 3 && __inu.g.bells.length === 3), name + ': Baron has 3 HP / 3 gongs');
+  const hp3 = []; for (let i = 0; i < 3; i++) { hp3.push(await p.evaluate(async i => { const g = __inu.g, b = g.bells[i]; g.hazards = []; g.player.x = b.x; g.player.y = b.y; g.player.state = 'walk'; g.player.vy = 0; await new Promise(r => setTimeout(r, 250)); return g.bossHp; }, i)); if (i < 2) await W(1800); }
+  s = await st(); ok(hp3.join() === '2,1,0' && (s.mode === 'clear' || s.scene === 'map'), name + ': striking the 3 gongs rattles Baron Snatchpaw 3 times and defeats him (hp ' + hp3.join() + ')');
+  await waitScene('map'); s = await st(); ok(s.scene === 'map' && s.banner === 'clear' && s.prog.stars[11][0], name + ': Baron clear saved on the map');
+  ok(await ls('inu-rescue.leaderboard.v2') === null && await ls('inu-rescue.bones') === null, name + ': World 3 stage play wrote no leaderboard entry and no Bones');
   ok(await ls('inu-rescue.leaderboard.v2') === null && await ls('inu-rescue.bones') === null, name + ': World 2 stage play wrote no leaderboard entry and no Bones');
   // back to title from the map
   await p.goto(URL); await W(1200); if (touch) await go(); else await p.keyboard.press('Enter'); await W(400);

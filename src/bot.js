@@ -39,6 +39,10 @@ export const ROUTES = [
     3: g => bell(g) <= 1 ? { x: 40, act: 'up' } : { x: 216, act: 'up' }, 4: g => bell(g) <= 1 ? { x: 14 } : { x: 100, act: 'drop', dir: 1 },
     5: g => ({ x: 240 }), 6: g => ({ x: 128 }) },
 ];
+// World 3 (Night Market): mirror-image remixes. Run the source route on a mirrored view (exit x flipped back), then flip x / dir.
+const mirrorRoute = R => Object.fromEntries(Object.entries(R).map(([k, f]) => [k, g => {
+  const r = f({ ...g, exit: g.exit && { ...g.exit, x: 256 - g.exit.x } }); return r && { ...r, x: 256 - r.x, ...(r.dir ? { dir: -r.dir } : {}) }; }]));
+ROUTES.push(mirrorRoute(ROUTES[4]), mirrorRoute(ROUTES[5]), mirrorRoute(ROUTES[1]), mirrorRoute(ROUTES[7]));
 export function botInput(g) {
   const p = g.player, inp = { left: false, right: false, up: false, down: false, jump: false };
   if (g.mode !== 'play') return inp;

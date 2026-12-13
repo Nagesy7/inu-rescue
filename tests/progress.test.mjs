@@ -10,7 +10,7 @@ const mem = (o = {}) => { const m = { ...o }; return { getItem: k => (k in m ? m
 
 test('progress: brand-new device = stage 1 open, no stars, nothing written on load', () => {
   const s = mem(); const p = P.loadProgress(s, []);
-  assert.equal(p.unlocked, 1); assert.equal(P.starCount(p), 0); assert.deepEqual(p.best, [null, null, null, null, null, null, null, null]);
+  assert.equal(p.unlocked, 1); assert.equal(P.starCount(p), 0); assert.deepEqual(p.best, [null, null, null, null, null, null, null, null, null, null, null, null]);
   assert.deepEqual(Object.keys(s.m), [], 'loading never writes');
 });
 test('save migration: old keys load unchanged, old runs open the stages they reached, old keys never written', () => {
@@ -29,10 +29,10 @@ test('save migration: old keys load unchanged, old runs open the stages they rea
 test('progress: corrupt or hostile saves normalise safely', () => {
   for (const raw of ['{bad json', '"str"', '[]', '{"unlocked":99,"stars":[[1,"y",true]],"best":[-5,"9",1234.4],"clears":[-1]}']) {
     const p = P.loadProgress(mem({ [P.PROG_KEY]: raw }), []);
-    assert.ok(p.unlocked >= 1 && p.unlocked <= 8); assert.equal(p.stars.length, 8); assert.ok(p.stars.every(s => s.length === 3 && s.every(v => typeof v === 'boolean')));
+    assert.ok(p.unlocked >= 1 && p.unlocked <= 12); assert.equal(p.stars.length, 12); assert.ok(p.stars.every(s => s.length === 3 && s.every(v => typeof v === 'boolean')));
   }
   const p = P.loadProgress(mem({ [P.PROG_KEY]: '{"unlocked":99,"stars":[[1,"y",true]],"best":[-5,"9",1234.4],"clears":[-1]}' }), []);
-  assert.equal(p.unlocked, 8); assert.deepEqual(p.stars[0], [false, false, true]); assert.deepEqual(p.best, [null, null, 1234, null, null, null, null, null]); assert.equal(p.clears[0], 0);
+  assert.equal(p.unlocked, 12); assert.deepEqual(p.stars[0], [false, false, true]); assert.deepEqual(p.best, [null, null, 1234, null, null, null, null, null, null, null, null, null]); assert.equal(p.clears[0], 0);
 });
 test('stars: all pups (clear) / no hits / under par; stars are kept, best time only improves; clears open the next stage', () => {
   let p = P.blankProgress();
@@ -42,17 +42,18 @@ test('stars: all pups (clear) / no hits / under par; stars are kept, best time o
   r = P.recordClear(p, 0, { deaths: 3, ms: 99999 }); assert.deepEqual(r.progress.stars[0], [true, true, true], 'a worse run never removes stars'); assert.equal(r.progress.best[0], P.PAR_MS[0]);
   assert.equal(P.starCount(r.progress), 3); assert.equal(r.progress.clears[0], 3);
   r = P.recordClear(P.normalize({ unlocked: 4 }), 3, { deaths: 0, ms: 1 }); assert.equal(r.progress.unlocked, 5, 'clearing Dog Park opens World 2'); assert.equal(r.unlockedStage, 4);
-  r = P.recordClear(P.normalize({ unlocked: 8 }), 7, { deaths: 0, ms: 1 }); assert.equal(r.progress.unlocked, 8, 'never past the last stage'); assert.equal(r.unlockedStage, null);
+  r = P.recordClear(P.normalize({ unlocked: 8 }), 7, { deaths: 0, ms: 1 }); assert.equal(r.progress.unlocked, 9, 'beating Admiral Hiss opens World 3'); assert.equal(r.unlockedStage, 8);
+  r = P.recordClear(P.normalize({ unlocked: 12 }), 11, { deaths: 0, ms: 1 }); assert.equal(r.progress.unlocked, 12, 'never past the last stage'); assert.equal(r.unlockedStage, null);
   assert.equal(P.recordClear(p, 99, {}).unlockedStage, null, 'unknown stage ignored');
 });
-test('worlds: Neighbourhood (1-4) + Boardwalk (5-8, boss last) are open; Night Market is a locked placeholder', () => {
+test('worlds: Neighbourhood (1-4), Boardwalk (5-8) and Night Market (9-12), each boss last, are all open', () => {
   assert.equal(P.WORLDS.length, 3); assert.deepEqual(P.WORLDS[0].stages, [0, 1, 2, 3]); assert.ok(P.WORLDS[0].open);
   assert.deepEqual(P.WORLDS[1].stages, [4, 5, 6, 7]); assert.ok(P.WORLDS[1].open); assert.ok(E.STAGES[7].boss);
-  assert.ok(!P.WORLDS[2].open && P.WORLDS[2].stages.length === 0); assert.equal(P.PAR_MS.length, E.STAGES.length); assert.equal(P.STAGE_COUNT, E.STAGES.length); assert.equal(M.NODES.length, E.STAGES.length);
+  assert.deepEqual(P.WORLDS[2].stages, [8, 9, 10, 11]); assert.ok(P.WORLDS[2].open); assert.ok(E.STAGES[11].boss); assert.equal(P.PAR_MS.length, E.STAGES.length); assert.equal(P.STAGE_COUNT, E.STAGES.length); assert.equal(M.NODES.length, E.STAGES.length);
 });
 test('map nav: left/right walk CLASSIC -> 1..4 (clamped), down = CLASSIC, up = stage 1', () => {
   assert.equal(M.mapMove('classic', 'right'), 0); assert.equal(M.mapMove(0, 'left'), 'classic'); assert.equal(M.mapMove('classic', 'left'), 'classic');
-  assert.equal(M.mapMove(2, 'right'), 3); assert.equal(M.mapMove(3, 'right'), 4, 'walks on into World 2'); assert.equal(M.mapMove(7, 'right'), 7); assert.equal(M.mapMove(4, 'left'), 3);
+  assert.equal(M.mapMove(2, 'right'), 3); assert.equal(M.mapMove(3, 'right'), 4, 'walks on into World 2'); assert.equal(M.mapMove(7, 'right'), 8, 'walks on into World 3'); assert.equal(M.mapMove(11, 'right'), 11); assert.equal(M.mapMove('classic', 'up', 3), 8); assert.equal(M.worldOfSel(9, 1), 3); assert.equal(M.mapMove(4, 'left'), 3);
   assert.equal(M.mapMove('classic', 'up', 2), 4); assert.equal(M.worldOfSel(5, 1), 2); assert.equal(M.worldOfSel('classic', 2), 2); assert.equal(M.mapMove(2, 'down'), 'classic'); assert.equal(M.mapMove('classic', 'up'), 0); assert.equal(M.mapMove(2, 'up'), 2);
 });
 test('map taps + enter: nodes, CLASSIC and TITLE hit; locked stages cannot be entered', () => {

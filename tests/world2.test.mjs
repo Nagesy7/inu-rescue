@@ -31,11 +31,11 @@ test('Classic Run stays World 1 only: wraps after Dog Park and stage numbering i
   let n = 0; while (r.g.mode === 'clear' && n++ < 60 * 10) E.step(r.g, {}); assert.equal(r.g.stage, 0, 'back to Treehouse, not Boardwalk'); assert.equal(r.g.loop, 1);
   assert.equal(E.progress(r.g).stage, 5, 'L2-1 is still stage 5 on the leaderboard'); void g;
 });
-test('save migration: a v1 save from the 4-stage map keeps every star/best and gains 4 locked World 2 slots (no version bump)', () => {
+test('save migration: a v1 save from the 4-stage map keeps every star/best and gains locked World 2 + 3 slots (no version bump)', () => {
   const raw = JSON.stringify({ v: 1, unlocked: 4, stars: [[true, true, true], [true, false, true], [false, false, false], [true, true, false]], best: [21000, 33000, null, 30000], clears: [3, 1, 0, 2] });
   const s = { getItem: k => (k === P.PROG_KEY ? raw : null), setItem() {} }; const p = P.loadProgress(s, []);
-  assert.equal(p.v, 1); assert.equal(p.unlocked, 4); assert.equal(p.stars.length, 8); assert.deepEqual(p.stars[1], [true, false, true]);
-  assert.deepEqual(p.best.slice(0, 4), [21000, 33000, null, 30000]); assert.deepEqual(p.best.slice(4), [null, null, null, null]); assert.deepEqual(p.clears.slice(4), [0, 0, 0, 0]);
+  assert.equal(p.v, 1); assert.equal(p.unlocked, 4); assert.equal(p.stars.length, 12); assert.deepEqual(p.stars[1], [true, false, true]);
+  assert.deepEqual(p.best.slice(0, 4), [21000, 33000, null, 30000]); assert.deepEqual(p.best.slice(4), [null, null, null, null, null, null, null, null]); assert.deepEqual(p.clears.slice(4), [0, 0, 0, 0, 0, 0, 0, 0]);
   assert.equal(P.starCount(p), 7); const r = P.recordClear(p, 3, { deaths: 0, ms: 1 }); assert.equal(r.unlockedStage, 4, 'clearing Dog Park opens Boardwalk 1');
 });
 test('stage labels', () => { assert.equal(P.stageLabel(0), 'STAGE 1'); assert.equal(P.stageLabel(5), 'BOARDWALK 2'); assert.equal(P.stageLabel(7), 'BOSS'); assert.equal(P.worldOf(6), 2); });
