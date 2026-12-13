@@ -1,5 +1,8 @@
 import { createGame, step, progress, W, H } from './engine.js';
-import { drawGame, drawTitle, text, padHint } from './render.js';
+import { drawGame, drawTitle, drawMap, text, padHint } from './render.js';
+import { loadProgress, saveProgress, recordClear, WORLDS, PAR_MS, STAR_LABELS } from './progress.js';
+import { NODES, mapMove, hitMap, mapEnter } from './worldmap.js';
+import { STAGES } from './engine.js';
 import { createPads, applyPad, PAUSE_MENU, GLYPHS } from './gamepad.js';
 import { initAudio, play, setMuted, isMuted, setVolume, setMusic, setAmbience, tickAmbience } from './audio.js';
 import { createAmbient, setScene, updateAmbient, counts } from './ambient.js';
@@ -16,7 +19,11 @@ cv.width = W; cv.height = H; c.imageSmoothingEnabled = false;
 const params = new URLSearchParams(location.search);
 const startStage = Math.max(0, Math.min(3, (parseInt(params.get('stage'), 10) || 1) - 1));
 let lb = loadLB(localStorage);
-const app = { scene: 'title', g: null, paused: false, t: 0, entry: null, lastEntry: null };
+// Phase 2 world map: ?stage=N keeps the old deep link (START goes straight into a classic run at stage N); otherwise START opens the map.
+const stageParam = params.get('stage') !== null;
+let prog = loadProgress(localStorage, lb);
+const app = { scene: 'title', g: null, paused: false, t: 0, entry: null, lastEntry: null, map: { sel: 'classic', banner: null, at: 0 }, runKind: 'classic' };
+app.progress = () => prog;
 // ambient life / daily event / activity feed (visual + Bones only; never touches the engine or the prize score)
 app.event = eventFor(Date.now()); app.amb = createAmbient((Date.now() & 0xffff) || 3); app.feed = []; app.board = null; app.bones = 0;
 const OVER = { time: params.get('time'), weather: params.get('weather') }; // ?time=dawn|day|dusk|night ?weather=clear|rain|leaves (visual preview)
@@ -42,6 +49,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'KeyP' || e.code === 'Escape') && app.scene === 'game') app.paused = !app.paused;
   if (e.code === 'KeyM') setSound({ muted: !isMuted() });
   if (app.scene === 'entry' && !staleCodes.has(e.code)) entryKey(e.code);
+  if (app.scene === 'map') { if (KEYMAP[e.code] && !e.repeat) mapNav(KEYMAP[e.code]); if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); toTitle(); } }
 });
 addEventListener('keyup', e => { downCodes.delete(e.code); staleCodes.delete(e.code); if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { downCodes.clear(); for (const k in keys) keys[k] = false; });
@@ -49,6 +57,10 @@ const autoPause = () => { if (app.scene === 'game' && !app.paused && app.g?.mode
 addEventListener('blur', autoPause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
 cv.addEventListener('pointerdown', () => { if (softPaused()) app.paused = false; });
+// world map: tap / click a stage node to pick it, tap it again (or JUMP / START) to play; CLASSIC RUN and < TITLE are tap targets too
+cv.addEventListener('pointerdown', e => { if (app.scene !== 'map' || app.settingsOpen) return; initAudio(); const r = cv.getBoundingClientRect();
+  const hit = hitMap((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height); if (hit === null) return; e.preventDefault();
+  if (hit === 'back') return toTitle(); if (hit === app.map.sel) return mapGo(true); app.map.sel = hit; play('toy'); });
 // touch buttons: pad-level pointer tracking (multi-touch + sliding between buttons)
 const pad = document.getElementById('pad');
 const ptrs = new Map(); // pointerId -> key
@@ -58,8 +70,8 @@ function press(k) {
   initAudio(); btnOf(k)?.classList.add('on');
   if (k === 'jump') { jumpEdge = true; if (app.scene !== 'game') startEdge = true; }
   else if (k === 'start') { startEdge = true; if (app.scene === 'entry') entryKey('Enter'); }
-  else if (k === 'pause') { if (app.scene === 'game') app.paused = !app.paused; }
-  else { keys[k] = true; if (app.scene === 'entry') entryKey({ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[k]); }
+  else if (k === 'pause') { if (app.scene === 'game') app.paused = !app.paused; else if (app.scene === 'map') toTitle(); }
+  else { keys[k] = true; if (app.scene === 'map') mapNav(k); if (app.scene === 'entry') entryKey({ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[k]); }
 }
 function release(k) { if (held(k)) return; btnOf(k)?.classList.remove('on'); if (k in keys) keys[k] = false; }
 function keyAt(x, y) { const el = document.elementFromPoint(x, y); return el?.closest?.('#pad [data-k]')?.dataset.k; }
@@ -107,6 +119,7 @@ function applySettings() { root.classList.toggle('joy', settings.joystick); cons
 function setSound(ch) { settings = { ...settings, ...ch }; saveSettings(localStorage, settings); applySettings(); KB.K.walletUi?.save?.(); }
 function stickSet(k) {
   for (const d of ['left', 'right', 'up', 'down']) { if (k[d] === stickKeys[d]) continue; stickKeys[d] = k[d]; keys[d] = k[d];
+    if (k[d] && app.scene === 'map') mapNav(d);
     if (k[d] && app.scene === 'entry') entryKey({ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[d]); }
 }
 function stickMove(e) { const b = stick.getBoundingClientRect(), r = b.width / 2, dx = e.clientX - (b.left + r), dy = e.clientY - (b.top + r);
@@ -146,14 +159,16 @@ const padAct = {
   toast: ev => { app.padToast = { ...ev, t: app.t }; showPadToast(ev); },
   releaseAll: () => { for (const k in keys) keys[k] = false; padHeld = {}; },
   toggleMute: () => setSound({ muted: !isMuted() }),
-  startGame: () => { initAudio(); newGame(); },
+  startGame: () => { initAudio(); startFromTitle(); },
+  mapMove: d => mapNav(d),
+  mapGo: () => mapGo(),
   openSettings: () => { document.getElementById('k-set').click(); padFocus(0); },
   closeSettings: () => document.getElementById('set-close').click(),
   settingsMove: d => padFocus(padI < 0 ? 0 : padI + d),
   settingsAdjust: d => { const el = focusables()[padI]; if (el?.type !== 'range') return; el.value = Math.max(+el.min, Math.min(+el.max, +el.value + d * (+el.step || 5))); el.dispatchEvent(new Event('input', { bubbles: true })); },
   settingsActivate: () => { const el = focusables()[padI]; if (el && el.type !== 'range') el.click(); if (padI >= 0 && !setBox.hidden) padFocus(padI); },
   entryKey: code => entryKey(code),
-  toTitle: () => { app.scene = 'title'; recalcFeed(); refreshFeed(true); },
+  toTitle: () => toTitle(),
 };
 // Connect / disconnect toast: a small DOM pill parked in free page space (side gutter / bottom-left), never over the canvas,
 // HUD, touch controls, wallet chrome or the profile badge. ~2.8s with a fade-out. Glyphs are plain characters / letters.
@@ -238,9 +253,28 @@ for (const t of ['pointerdown', 'touchstart']) kbar.addEventListener(t, (e) => e
 kbar.addEventListener('click', () => setTimeout(() => document.activeElement?.blur?.(), 0));
 KB.initKibble({ onChange: () => kbarUi() }); kbarUi();
 async function postRun(prog) { const r = await KB.postRun(prog); app.posted = r.skipped ? null : r.ok ? `POSTED ${KB.runScore(prog)} TO PRIZE BOARD` : 'SCORE NOT POSTED: ' + String(r.reason || r.error || '').slice(0, 28).toUpperCase(); }
-function newGame() { const seed = (Date.now() & 0xffff) || 7; app.g = createGame({ seed, stage: startStage }); app.scene = 'game'; app.paused = false;
+// ---- world map (Phase 2): CLASSIC RUN = the original ranked looping run (unchanged: leaderboard, prize board, Bones).
+// Stage nodes = STAGE PLAY: one stage, back to the map on clear or out of lives. Never ranked, never posted, no Bones.
+// Stars + unlocks are cosmetic progress in 'inu-rescue.progress' (progress.js), recorded from stage clears in either mode.
+const MAP_GUARD_MS = 350; // a JUMP / tap still in flight from gameplay must not launch a stage the moment the map appears
+function toTitle() { app.scene = 'title'; app.padMenuI = 0; recalcFeed(); refreshFeed(true); }
+function startFromTitle() { if (stageParam) newGame(); else openMap(); }
+function openMap(banner = null) { prog = loadProgress(localStorage, lb); app.scene = 'map'; app.paused = false; app.tut = null;
+  app.map.banner = banner ? { ...banner, t: app.t } : null; app.map.at = performance.now(); clearInput(); }
+function mapNav(d) { const n = mapMove(app.map.sel, d); if (n !== app.map.sel) { app.map.sel = n; play('toy'); } }
+function mapGo(tap = false) { if (!tap && performance.now() - app.map.at < MAP_GUARD_MS) return; const r = mapEnter(app.map.sel, prog);
+  if (r.action === 'classic') { initAudio(); newGame({ kind: 'classic' }); }
+  else if (r.action === 'stage') { initAudio(); newGame({ kind: 'stage', stage: r.stage }); }
+  else if (r.action === 'locked') { app.map.banner = { kind: 'locked', stage: r.stage, t: app.t }; play('land'); } }
+function onStageClear() { const g = app.g, s = g.stage, r = recordClear(prog, s, { deaths: app.stageDeaths, ms: g.runTime - app.stageT0 });
+  prog = r.progress; saveProgress(localStorage, prog); KB.K.walletUi?.save?.(); app.lastClear = { stage: s, got: r.got, fresh: r.fresh, unlockedStage: r.unlockedStage, newBest: r.newBest }; }
+function stageRunDone(out) { const s = app.runStage, lc = app.lastClear;
+  if (!out && lc && lc.unlockedStage != null) app.map.sel = lc.unlockedStage; else app.map.sel = s;
+  openMap(out ? { kind: 'out', stage: s } : { kind: 'clear', ...lc }); }
+function newGame({ kind = 'classic', stage = startStage } = {}) { const seed = (Date.now() & 0xffff) || 7; app.g = createGame({ seed, stage });
+  app.runKind = kind; app.runStage = stage; app.stageKey = stage; app.stageT0 = 0; app.stageDeaths = 0; app.lastClear = null; app.scene = 'game'; app.paused = false;
   app.event = eventFor(Date.now()); app.runEvent = app.event; app.cond = runConditions(seed, app.runEvent, OVER); app.runPups = [0, 0, 0, 0]; app.lastSaved = 0; app.bonesGained = 0;
-  app.tut = tutorialWanted({ storage: localStorage, lb, search: location.search, startStage }) ? createTutor() : null; }
+  app.tut = tutorialWanted({ storage: localStorage, lb, search: location.search, startStage: stage }) ? createTutor() : null; }
 // Bones for the run: pups saved per stage x today's event bonus. Separate from the prize score (runScore) and the engine score.
 function grantBones() { const r = awardBones(localStorage, app.runPups || [0, 0, 0, 0], app.runEvent || app.event, sydneyDate()); app.bonesGained = r.gained; app.bones = r.state.bones; if (r.gained) KB.K.walletUi?.save?.(); }
 // clear all held gameplay input (keyboard, touch pad, stick, controller) so nothing carries into the initials prompt
@@ -299,16 +333,19 @@ let acc = 0, last = performance.now();
 function frame(now) {
   const dt = snapDt(Math.min(0.1, (now - last) / 1000)); last = now; app.t += dt;
   padFrame(dt);
-  if (app.scene === 'title') { if (startEdge || jumpEdge) newGame(); }
+  if (app.scene === 'title') { if (startEdge || jumpEdge) startFromTitle(); }
+  else if (app.scene === 'map') { if (startEdge || jumpEdge) mapGo(); }
   else if (app.scene === 'game' && !app.paused) {
     acc += dt; let nSteps = 0;
     while (acc >= 1 / 60 - 1e-6) { acc = Math.max(0, acc - 1 / 60); nSteps++;
       step(app.g, { left: keys.left || !!padHeld.left, right: keys.right || !!padHeld.right, up: keys.up || !!padHeld.up, down: keys.down || !!padHeld.down, jump: jumpEdge }); jumpEdge = false;
-      for (const ev of app.g.events) { play(ev); buzz(ev); }
+      for (const ev of app.g.events) { play(ev); buzz(ev); if (ev === 'die') app.stageDeaths++; if (ev === 'clear') onStageClear(); }
       if ((app.g.saved || 0) > app.lastSaved) { app.runPups[app.g.stage % 4] += app.g.saved - app.lastSaved; app.lastSaved = app.g.saved; }
-      if (app.g.mode === 'over') { endGame(); break; } }
+      const sk = app.g.loop * STAGES.length + app.g.stage;
+      if (sk !== app.stageKey) { if (app.runKind === 'stage') { stageRunDone(false); break; } app.stageKey = sk; app.stageT0 = app.g.runTime; app.stageDeaths = 0; }
+      if (app.g.mode === 'over') { if (app.runKind === 'stage') stageRunDone(true); else endGame(); break; } }
     (window.__stepHist ||= {})[nSteps] = (window.__stepHist[nSteps] || 0) + 1; // jitter probe: sim steps per rendered frame
-  } else if (app.scene === 'over') { app.overT += dt; if (app.overT > 1 && (startEdge || jumpEdge)) { app.scene = 'title'; recalcFeed(); refreshFeed(true); } }
+  } else if (app.scene === 'over') { app.overT += dt; if (app.overT > 1 && (startEdge || jumpEdge)) toTitle(); }
   else acc = 0;
   startEdge = false; if (app.scene !== 'game') jumpEdge = false;
   tutFrame(); nudgeFrame(); ambientFrame(dt); render(); requestAnimationFrame(frame);
@@ -317,7 +354,7 @@ function frame(now) {
 let ema = 1 / 60, slowFor = 0;
 function ambientFrame(dt) {
   if (dt > 0 && dt < 0.25) { ema += (dt - ema) * 0.05; slowFor = ema > 1 / 40 ? slowFor + dt : 0; if (slowFor > 3 && fx.reduced === null && !app.autoLow) { app.autoLow = true; applyFx(); } }
-  const inGame = app.scene !== 'title' && app.g, theme = inGame ? app.g.S.theme : 'title', cond = inGame ? app.cond : app.titleCond(), red = app.reduced();
+  const inGame = app.scene !== 'title' && app.scene !== 'map' && app.g, theme = inGame ? app.g.S.theme : 'title', cond = inGame ? app.cond : app.titleCond(), red = app.reduced();
   const sig = theme + '|' + red + '|' + JSON.stringify(cond) + '|' + (inGame ? app.g.stage + ':' + app.g.loop : '');
   if (sig !== app.ambSig) { app.ambSig = sig; setScene(app.amb, theme, cond, { reduced: red, plats: inGame ? app.g.plats : null }); }
   if (!app.paused) updateAmbient(app.amb, dt);
@@ -341,7 +378,8 @@ function render() { draw(); bgGlow(performance.now()); }
 function draw() {
   const hi = lb.reduce((m, e) => Math.max(m, e.score), 0);
   if (app.scene === 'title') return drawTitle(c, app.t, lb, describe, formatTime, lookNow, !root.classList.contains('notouch') && (root.classList.contains('joy') ? 'joy' : true), { amb: app.amb, event: app.event, feed: app.feed, feedPage: app.feedPage, bones: app.bones, pad: pads.count ? { i: app.padMenuI || 0, brand: pads.brand } : null });
-  drawGame(c, app.g, { hi, paused: app.paused, touch: !root.classList.contains('notouch'), look: lookNow, amb: app.amb, tut: app.tutTip, pad: pads.count ? { items: PAUSE_MENU, i: app.padMenuI || 0, brand: pads.brand } : null });
+  if (app.scene === 'map') return drawMap(c, app.t, { prog, sel: app.map.sel, banner: app.map.banner, nodes: NODES, worlds: WORLDS, par: PAR_MS, labels: STAR_LABELS, names: STAGES.map(s => s.name), look: lookNow, ctl: ctlStyle(), pad: pads.count ? { brand: pads.brand } : null });
+  drawGame(c, app.g, { hi, practice: app.runKind === 'stage', paused: app.paused, touch: !root.classList.contains('notouch'), look: lookNow, amb: app.amb, tut: app.tutTip, pad: pads.count ? { items: PAUSE_MENU, i: app.padMenuI || 0, brand: pads.brand } : null });
   if (app.scene === 'entry' || app.scene === 'over') {
     c.fillStyle = '#000d'; c.fillRect(16, 48, W - 32, 150);
     text(c, 'GAME OVER', W / 2, 54, '#e05a6a', 'center', 16);

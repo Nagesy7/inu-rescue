@@ -3,6 +3,7 @@ import { W, H, surfaceY, ladderEnds, hammerZone, STAGES } from './engine.js';
 import { SPR, PAL, drawSprite } from './sprites.js';
 import { drawBack, drawTint, drawGlow, drawMid } from './ambient.js';
 import { GLYPHS } from './gamepad.js';
+import { NODE_R, CLASSIC_BTN, BACK_BTN } from './worldmap.js';
 const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
 export function text(c, s, x, y, col = '#fff', align = 'left', size = 8) {
   c.font = `bold ${size}px monospace`; c.textAlign = align; c.textBaseline = 'top';
@@ -204,7 +205,7 @@ export function drawGame(c, g, opts = {}) {
   for (let i = 0; i < Math.max(0, g.lives - 1) && i < 5; i++) { R(c, 4 + i * 8, 16, 5, 4, '#d9893b'); R(c, 4 + i * 8, 15, 1, 1, '#d9893b'); R(c, 8 + i * 8, 15, 1, 1, '#d9893b'); }
   text(c, `L${g.loop + 1}-${g.stage + 1} ${STAGES[g.stage].name}`, 253, 15, '#aaa', 'right', 6);
   text(c, `PUPS ${g.pups.filter(q => q.freed).length}/${g.pups.length}`, 48, 15, '#f8a0c0', 'left', 6);
-  if (g.mode === 'intro') { text(c, `STAGE ${g.loop * 4 + g.stage + 1}`, W / 2, 100, '#fff', 'center', 12); text(c, g.S.final ? 'OPEN ALL 3 KENNELS!' : 'FREE THE PUP, THEN REACH THE VAN!', W / 2, 116, '#f0c840', 'center', 7); }
+  if (g.mode === 'intro') { text(c, `STAGE ${g.loop * 4 + g.stage + 1}`, W / 2, 100, '#fff', 'center', 12); text(c, g.S.final ? 'OPEN ALL 3 KENNELS!' : 'FREE THE PUP, THEN REACH THE VAN!', W / 2, 116, '#f0c840', 'center', 7); if (opts.practice) text(c, 'STAGE PLAY - PRACTICE, NOT RANKED', W / 2, 128, '#8ad0f0', 'center', 6); }
   if (g.mode === 'clear') { text(c, 'STAGE CLEAR!', W / 2, 100, '#7ae07a', 'center', 14); text(c, `PUPS SAVED: ${g.saved || 1}`, W / 2, 118, '#ff8aa0', 'center', 8); }
   if (opts.tut) drawTutorial(c, g, opts.tut, t);
   if (opts.paused) { const pm = opts.pad; R(c, 0, 0, W, H, '#0008'); R(c, 32, 80, W - 64, 64, '#000d');
@@ -291,3 +292,85 @@ export function drawTitle(c, t, lb, describeFn, fmt, lk = {}, touch = false, x =
 }
 
 let lastAnim = null, stillFrames = 99; export let heroFrame = 0;
+
+// ---- Phase 2 world map / stage select (layout + nav in worldmap.js, progress in progress.js). Pure pixels, original art.
+const STAR_PX = ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '##...##'];
+export function drawStar(c, x, y, on, s = 1) { for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) if (STAR_PX[j][i] === '#') R(c, x + i * s + s, y + j * s + s, s, s, '#000'); 
+  for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) if (STAR_PX[j][i] === '#') R(c, x + i * s, y + j * s, s, s, on ? '#f0c840' : '#4a4a62'); }
+function drawLock(c, x, y, col = '#c8c8d8') { R(c, x - 2, y - 4, 5, 1, col); R(c, x - 2, y - 4, 1, 4, col); R(c, x + 2, y - 4, 1, 4, col); R(c, x - 3, y, 7, 5, col); R(c, x, y + 1, 1, 2, '#333'); }
+function mapIcon(c, st, x, y) {
+  if (st === 0) { R(c, x - 1, y - 1, 3, 8, '#61432f'); c.fillStyle = '#285d37'; c.beginPath(); c.arc(x, y - 3, 6, 0, 7); c.fill(); R(c, x - 2, y - 6, 2, 1, '#75ad58'); R(c, x - 4, y - 2, 8, 4, '#91683f'); R(c, x - 5, y - 3, 10, 1, '#8e4935'); R(c, x - 1, y - 1, 2, 2, '#f5e5b9'); }
+  else if (st === 1) { for (let k = 0; k < 4; k++) R(c, x - 2 - k * 2, y - 6 + k, 5 + k * 4, 1, '#8a7a90'); R(c, x - 7, y - 2, 14, 8, '#2a2238'); R(c, x - 5, y, 3, 3, '#f0c860'); R(c, x + 2, y, 3, 3, '#141020'); R(c, x + 3, y - 9, 2, 4, '#5a4a68'); }
+  else if (st === 2) { R(c, x - 8, y - 4, 11, 8, '#e8e8f0'); R(c, x - 7, y - 1, 9, 2, '#e05a6a'); R(c, x + 3, y - 1, 5, 5, '#d0d0dc'); R(c, x + 4, y, 3, 2, '#8ad0f0'); R(c, x - 6, y + 4, 3, 3, '#111'); R(c, x + 3, y + 4, 3, 3, '#111'); }
+  else { R(c, x - 6, y - 2, 12, 8, '#c86a3a'); R(c, x - 7, y - 4, 14, 3, '#8a3a2a'); R(c, x - 2, y + 1, 4, 5, '#2a1a10'); R(c, x - 9, y + 6, 18, 1, '#4ab04a'); }
+}
+const fmtS = ms => (ms / 1000 < 60 ? (ms / 1000).toFixed(1) + 'S' : Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0'));
+export function drawMap(c, t, m) {
+  const { prog, sel, nodes, worlds, par, labels, names } = m;
+  // sky, moon, far rooftops, rolling hills (Inu Verse night palette)
+  const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#141c3a'); gr.addColorStop(0.55, '#2a4a5e'); gr.addColorStop(1, '#1c3a2a'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 30; i++) R(c, (i * 97 + 13) % W, 30 + (i * 53) % 40, 1, 1, i % 4 ? '#ffffff55' : '#ffffffaa');
+  c.fillStyle = '#f4ecc8'; c.beginPath(); c.arc(232, 42, 9, 0, 7); c.fill(); R(c, 228, 38, 3, 2, '#d8cfa8');
+  for (let x = 0; x < W; x += 18) { const h = 10 + ((x * 7) % 13); R(c, x, 64 - h, 16, h + 4, '#1e2840'); if ((x / 18) % 2) R(c, x + 5, 58 - h + 8, 3, 3, '#f0c86088'); }
+  c.fillStyle = '#2a5a34'; c.beginPath(); c.arc(60, 150, 110, 0, 7); c.fill(); c.fillStyle = '#336a3c'; c.beginPath(); c.arc(200, 160, 120, 0, 7); c.fill();
+  R(c, 0, 140, W, H - 140, '#2f6a3a');
+  for (let i = 0; i < 40; i++) { const x = (i * 61) % W, y = 64 + (i * 37) % 130; R(c, x, y, 1, 2, '#4f9a52'); R(c, x + 2, y + 1, 1, 1, '#4f9a52'); }
+  // dirt path between the stage nodes (chunky 3px dots)
+  for (let i = 0; i < nodes.length - 1; i++) { const a = nodes[i], b = nodes[i + 1], L = Math.hypot(b.x - a.x, b.y - a.y), open = prog.unlocked > i + 1;
+    for (let d = NODE_R; d < L - NODE_R; d += 5) { const x = a.x + (b.x - a.x) * d / L, y = a.y + (b.y - a.y) * d / L; R(c, x - 1, y - 1, 3, 3, open ? '#c8a060' : '#5a5a4a'); R(c, x - 1, y + 2, 3, 1, '#00000055'); } }
+  // HUD: title + star total
+  R(c, 0, 0, W, 14, '#000a'); text(c, 'WORLD MAP', 3, 2, '#f0c840');
+  const tot = prog.stars.reduce((n, s) => n + s.filter(Boolean).length, 0); drawStar(c, 196, 3, true); text(c, tot + '/' + prog.stars.length * 3, 253, 2, '#fff', 'right');
+  // world tabs: 1 open, 2 + 3 locked placeholders (plan: Neighbourhood / Boardwalk / Night Market)
+  worlds.forEach((w, i) => { const x = 3 + i * 84, on = w.open; R(c, x, 17, 82, 12, on ? '#f0c840' : '#3a3a4a'); R(c, x + 1, 18, 80, 10, on ? '#2a2410' : '#1a1a24');
+    text(c, (i + 1) + ' ' + w.name, x + (on ? 41 : 46), 20, on ? '#f0c840' : '#6a6a7a', 'center', 6); if (!on) drawLock(c, x + 7, 22, '#6a6a7a'); });
+  // stage nodes
+  nodes.forEach(n => { const open = n.stage < prog.unlocked, f = sel === n.stage, pulse = f ? Math.round(Math.sin(t * 6) + 1) : 0;
+    c.fillStyle = '#00000066'; c.beginPath(); c.ellipse(n.x, n.y + NODE_R - 2, NODE_R, 4, 0, 0, 7); c.fill();
+    if (f) { c.fillStyle = '#f0c840'; c.beginPath(); c.arc(n.x, n.y, NODE_R + 2 + pulse, 0, 7); c.fill(); }
+    c.fillStyle = open ? '#4a3122' : '#22222c'; c.beginPath(); c.arc(n.x, n.y, NODE_R, 0, 7); c.fill();
+    c.fillStyle = open ? '#87552f' : '#3a3a48'; c.beginPath(); c.arc(n.x, n.y - 1, NODE_R - 2, 0, 7); c.fill();
+    if (open) mapIcon(c, n.stage, n.x, n.y); else drawLock(c, n.x, n.y - 1, '#8a8a9a');
+    R(c, n.x - 6, n.y + 9, 12, 8, f ? '#f0c840' : '#10142a'); text(c, String(n.stage + 1), n.x, n.y + 9, f ? '#10142a' : '#fff', 'center', 7);
+    for (let k = 0; k < 3; k++) drawStar(c, n.x - 12 + k * 8, n.y + 19, prog.stars[n.stage][k]); });
+  // rescuer stands on the focused node (or by the classic sign)
+  const drawHero = () => { const hn = typeof sel === 'number' ? nodes[sel] : { x: CLASSIC_BTN.x + CLASSIC_BTN.w + 12, y: CLASSIC_BTN.y + 21 }, bob = Math.round(Math.abs(Math.sin(t * 5)) * 2);
+  const hx = hn.x + (typeof sel === 'number' ? 10 : 0), hy = (typeof sel === 'number' ? hn.y - 8 : hn.y) - bob;
+  if (m.look?.shiba) m.look.shiba.draw(c, hx, hy, { scale: 0.5, shadow: false, face: 'left', frame: Math.floor(t * 8) % 4 });
+  else if (!frame(c, 'hero_sheet', HERO.idle, 12, 16, hx - 6, hy - 16, true)) drawSprite(c, SPR.inuWalk1, hx - 6, hy - 16, true);
+  drawGear(c, m.look || {}, hx, hy, -1, !!m.look?.shiba); };
+  if (typeof sel === 'number') drawHero();
+  // info panel for the focused item
+  R(c, 4, 145, W - 8, 52, '#000c'); R(c, 4, 145, W - 8, 1, '#f0c840');
+  if (sel === 'classic') {
+    text(c, 'CLASSIC RUN', 10, 149, '#f0c840', 'left', 8);
+    text(c, 'THE ORIGINAL: ALL 4 STAGES, LOOPING HARDER', 10, 161, '#fff', 'left', 6);
+    text(c, 'RANKED: LEADERBOARD, PRIZE BOARD + BONES', 10, 170, '#7ae07a', 'left', 6);
+    text(c, 'STARS STILL COUNT WHEN YOU CLEAR A STAGE', 10, 179, '#c8c8d4', 'left', 6);
+  } else {
+    const s = sel, open = s < prog.unlocked;
+    text(c, 'STAGE ' + (s + 1) + '  ' + names[s], 10, 149, open ? '#f0c840' : '#8a8a9a', 'left', 8);
+    if (!open) { text(c, 'LOCKED: CLEAR STAGE ' + s + ' TO OPEN IT', 10, 163, '#fff', 'left', 7); text(c, 'A CLASSIC RUN THAT CLEARS IT ALSO OPENS IT', 10, 174, '#c8c8d4', 'left', 6); }
+    else {
+      for (let k = 0; k < 3; k++) { const x = 10 + k * 80; drawStar(c, x, 161, prog.stars[s][k]); text(c, k === 2 ? 'UNDER ' + Math.round(par[s] / 1000) + 'S' : labels[k], x + 10, 162, prog.stars[s][k] ? '#f0c840' : '#c8c8d4', 'left', 6); }
+      text(c, prog.best[s] ? 'BEST ' + fmtS(prog.best[s]) : 'NOT CLEARED YET', 10, 174, '#fff', 'left', 6);
+      text(c, 'STAGE PLAY: PRACTICE + STARS, NOT RANKED', 10, 184, '#8ad0f0', 'left', 6);
+    }
+  }
+  // buttons
+  const cf = sel === 'classic', B = CLASSIC_BTN; R(c, B.x, B.y, B.w, B.h, cf ? '#f0c840' : '#8a2838'); R(c, B.x + 1, B.y + 1, B.w - 2, B.h - 2, cf ? '#e05a6a' : '#4a1a24');
+  text(c, (cf ? '> ' : '') + 'CLASSIC RUN', B.x + B.w / 2, B.y + 7, '#fff', 'center', 8);
+  const K = BACK_BTN; R(c, K.x, K.y, K.w, K.h, '#5a5a6a'); R(c, K.x + 1, K.y + 1, K.w - 2, K.h - 2, '#22222c'); text(c, '< TITLE', K.x + K.w / 2, K.y + 7, '#ddd', 'center', 7);
+  if (sel === 'classic') drawHero();
+  if (m.pad) padHint(c, m.pad.brand, [['a', 'GO'], ['b', 'BACK'], ['y', 'SETTINGS']], 229);
+  else text(c, m.ctl === 'kb' ? 'ARROWS PICK  ENTER GO  ESC BACK  OR CLICK' : (m.ctl === 'joy' ? 'STICK' : 'ARROWS') + ' PICK  JUMP GO  OR TAP A STAGE', W / 2, 229, '#e8e8f0', 'center', 6);
+  // result / hint banner (stage clear, out of lives, locked)
+  const bn = m.banner; if (bn && t - bn.t < (bn.kind === 'locked' ? 1.8 : 4.5)) {
+    R(c, 28, 36, W - 56, bn.kind === 'clear' ? 40 : 24, '#f0c840'); R(c, 29, 37, W - 58, (bn.kind === 'clear' ? 40 : 24) - 2, '#10142af2');
+    if (bn.kind === 'clear') { text(c, 'STAGE ' + (bn.stage + 1) + ' CLEAR!', W / 2, 40, '#7ae07a', 'center', 8);
+      for (let k = 0; k < 3; k++) { const x = W / 2 - 34 + k * 26; drawStar(c, x, 52, bn.got[k]); if (bn.fresh[k]) text(c, 'NEW', x + 3, 61, '#f8a0c0', 'center', 5); }
+      text(c, bn.unlockedStage != null ? 'STAGE ' + (bn.unlockedStage + 1) + ' OPEN!' : bn.newBest ? 'NEW BEST TIME' : '', W / 2, 66, '#f0c840', 'center', 6); }
+    else if (bn.kind === 'out') { text(c, 'OUT OF LIVES', W / 2, 40, '#e05a6a', 'center', 8); text(c, 'PICK A STAGE TO TRY AGAIN', W / 2, 50, '#fff', 'center', 6); }
+    else { text(c, 'STAGE ' + (bn.stage + 1) + ' IS LOCKED', W / 2, 40, '#f0c840', 'center', 8); text(c, 'CLEAR STAGE ' + bn.stage + ' FIRST', W / 2, 50, '#fff', 'center', 6); }
+  }
+}

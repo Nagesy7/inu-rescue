@@ -99,6 +99,9 @@ export function applyPad(app, r, act = {}) {
     if (N.up || N.left) move(-1, TITLE_MENU.length); if (N.down || N.right) move(1, TITLE_MENU.length);
     if (P.y) call('openSettings');
     else if (P.a || P.start) { if ((app.padMenuI || 0) === 1 && !P.start) call('openSettings'); else { app.padMenuI = 0; call('startGame'); } }
+  } else if (app.scene === 'map') { // Phase 2 world map: stick / d-pad pick, A or START go, B back to the title
+    for (const d of ['up', 'down', 'left', 'right']) if (N[d]) call('mapMove', d);
+    if (P.y) call('openSettings'); else if (P.a || P.start) call('mapGo'); else if (P.b) call('toTitle');
   } else if (app.scene === 'game') {
     if (soft(app.paused) && (r.anyPress)) { app.paused = false; return out; } // auto-paused (focus loss / pad unplugged): any button resumes
     if (app.paused) {

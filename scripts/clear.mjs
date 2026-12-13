@@ -13,7 +13,8 @@ await p.goto(URL); await W(800);
 fav = await p.evaluate(async () => { const l = document.querySelector('link[rel=icon]'); const r = await fetch(l.href); return l && r.ok && (r.headers.get('content-type') || '').includes('image') ? 200 : r.status; });
 ok(fav === 200 && (await p.evaluate(() => fetch('favicon.ico').then(r => r.status))) === 200, 'favicon linked + served (png and /favicon.ico)');
 ok(!(await p.locator('#pad').isVisible()), 'desktop: touch pad hidden');
-await p.keyboard.press('Enter'); await W(200);
+await p.keyboard.press('Enter'); await W(450); // Phase 2: START opens the world map (cursor on CLASSIC RUN); ENTER again starts the classic run
+if (await p.evaluate(() => window.__inu.scene) === 'map') { await p.keyboard.press('Enter'); await W(200); }
 const st = () => p.evaluate(() => { const a = window.__inu, g = a.g; return { scene: a.scene, paused: a.paused, mode: g.mode, stage: g.stage, lives: g.lives, cp: g.cp, x: g.player.x, y: g.player.y }; });
 // stray desktop clicks all over the bottom of the page during play must not pause or end the run
 for (let i = 0; i < 300 && (await st()).mode !== 'play'; i++) await W(20);

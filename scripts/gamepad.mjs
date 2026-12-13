@@ -50,7 +50,10 @@ for (const [tag, opts] of [['844x390', { viewport: { width: 844, height: 390 }, 
   await tap(p, 1); s = await S(p); ok(!s.set && s.scene === 'title', `${tag}: Circle closes settings`);
   // start with OPTIONS-free path: focus START, Cross
   await tap(p, 14); s = await S(p); ok(s.menu === 0, `${tag}: focus back to START`);
-  await tap(p, 0); s = await S(p); ok(s.scene === 'game', `${tag}: Cross starts the run`);
+  await tap(p, 0); s = await S(p); ok(s.scene === 'map', `${tag}: Cross opens the world map (Phase 2)`);
+  await tap(p, 15); ok(await p.evaluate(() => __inu.map.sel) === 0, `${tag}: d-pad right picks stage 1 on the map`);
+  await p.evaluate(() => __pad.axes(0, -0.95, 0)); await p.waitForTimeout(150); await p.evaluate(() => __pad.axes(0, 0, 0)); await p.waitForTimeout(150); ok(await p.evaluate(() => __inu.map.sel) === 'classic', `${tag}: left stick left back to CLASSIC RUN`);
+  await p.waitForTimeout(300); await tap(p, 0); s = await S(p); ok(s.scene === 'game' && (await p.evaluate(() => __inu.runKind)) === 'classic', `${tag}: Cross on CLASSIC RUN starts the run`);
   await p.waitForFunction(() => __inu.g.mode === 'play', null, { timeout: 8000 }).catch(() => {});
   s = await S(p); const x0 = s.x;
   await p.evaluate(() => __pad.axes(0, 0.95, 0.05)); await p.waitForTimeout(500); await p.evaluate(() => __pad.axes(0, 0, 0)); s = await S(p);
@@ -80,7 +83,7 @@ for (const [tag, opts] of [['844x390', { viewport: { width: 844, height: 390 }, 
 // non-standard pad (fallback mapping) starts + moves
 { const { ctx, p } = await open({ viewport: { width: 1280, height: 800 } }, 'generic');
   await p.evaluate(() => __pad.plug(0, 'USB Gamepad (Vendor: 0079 Product: 0011)', '')); await p.waitForTimeout(300);
-  ok((await S(p)).toast?.brand === 'generic', 'generic: toast'); await tap(p, 0); ok((await S(p)).scene === 'game', 'generic: button 0 starts'); await ctx.close(); }
+  ok((await S(p)).toast?.brand === 'generic', 'generic: toast'); await tap(p, 0); ok((await S(p)).scene === 'map', 'generic: button 0 opens the map'); await p.waitForTimeout(400); await tap(p, 0); ok((await S(p)).scene === 'game', 'generic: button 0 again starts the classic run'); await ctx.close(); }
 await b.close();
 console.log(errs.length ? 'ERRORS ' + JSON.stringify(errs) : 'no console errors'); console.log(fails.length ? `${fails.length} FAIL of ${n}` : `ALL PASS (${n} checks)`);
 process.exit(fails.length || errs.length ? 1 : 0);
